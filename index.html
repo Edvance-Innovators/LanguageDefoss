@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Language Defossilization Engine v17.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#0a0e17;--bg-secondary:#111827;--bg-card:#1a2332;--bg-input:#0d1520;
+  --border-color:#2a3a52;--border-light:#3a506e;--accent-primary:#6c8cff;--accent-secondary:#a78bfa;
+  --accent-gradient:linear-gradient(135deg,#6c8cff,#a78bfa);
+  --text-primary:#f1f5f9;--text-secondary:#94a3b8;--text-muted:#64748b;
+  --fossil-high:#f87171;--fossil-med:#fbbf24;--fossil-low:#34d399;
+  --shadow:0 8px 32px rgba(0,0,0,.4);--radius:16px;--radius-sm:10px;
+  --transition:.3s cubic-bezier(.4,0,.2,1);
+}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg-primary);
+  color:var(--text-primary);min-height:100vh;display:flex;justify-content:center;padding:24px;margin:0;
+  background-image:radial-gradient(ellipse at 20% 50%,rgba(108,140,255,.03) 0%,transparent 60%),
+  radial-gradient(ellipse at 80% 50%,rgba(167,139,250,.03) 0%,transparent 60%);}
+.container{max-width:1400px;width:100%;display:flex;flex-direction:column;gap:24px}
+header{text-align:center;padding:24px 0 20px;position:relative}
+header::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:300px;height:2px;
+  background:var(--accent-gradient);border-radius:2px}
+.header-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(108,140,255,.1);
+  border:1px solid rgba(108,140,255,.15);border-radius:100px;padding:4px 18px 4px 12px;font-size:.7rem;
+  font-weight:600;color:var(--accent-primary);letter-spacing:.3px;text-transform:uppercase;margin-bottom:12px}
+.header-badge .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--fossil-low);
+  animation:pulse-dot 2s ease-in-out infinite}
+@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.8)}}
+h1{font-size:3.4rem;font-weight:800;letter-spacing:-1.5px;background:var(--accent-gradient);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;line-height:1.1}
+.subtitle{color:var(--text-secondary);font-size:1.05rem;font-weight:400;letter-spacing:.2px}
+.subtitle .highlight{color:var(--accent-primary);font-weight:500}
+.nav-bar{display:flex;gap:4px;background:var(--bg-input);border:1px solid var(--border-color);
+  border-radius:var(--radius-sm);padding:4px;overflow-x:auto;flex-wrap:nowrap}
+.nav-item{display:flex;align-items:center;gap:8px;padding:10px 20px;border:none;background:transparent;
+  color:var(--text-secondary);font-family:'Inter',sans-serif;font-size:.85rem;font-weight:500;
+  border-radius:8px;cursor:pointer;transition:all var(--transition);white-space:nowrap}
+.nav-item:hover{color:var(--text-primary);background:rgba(108,140,255,.05)}
+.nav-item.active{background:var(--accent-gradient);color:#fff;box-shadow:0 4px 16px rgba(108,140,255,.25)}
+.nav-item .icon{font-size:1.1rem}
+.nav-item .shortcut{font-size:.6rem;color:var(--text-muted);background:var(--bg-card);padding:1px 6px;
+  border-radius:4px;margin-left:4px}
+.nav-item.active .shortcut{background:rgba(255,255,255,.15);color:rgba(255,255,255,.6)}
+.panel{background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius);
+  padding:28px 32px;box-shadow:var(--shadow);transition:border-color var(--transition),box-shadow var(--transition)}
+.panel:hover{border-color:var(--border-light);box-shadow:0 8px 40px rgba(0,0,0,.5)}
+.panel-header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.panel-header .icon{font-size:1.5rem}
+.panel-header h3{font-size:1.1rem;font-weight:600;color:var(--text-primary);letter-spacing:-.2px}
+.panel-header .badge{margin-left:auto;background:rgba(108,140,255,.08);border:1px solid rgba(108,140,255,.1);
+  border-radius:100px;padding:2px 14px;font-size:.7rem;color:var(--text-secondary);font-weight:500}
+.controls{display:flex;flex-direction:column;gap:16px}
+.slider-group{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:4px 0}
+.slider-group label{min-width:180px;font-weight:500;font-size:.9rem;color:var(--text-secondary);
+  display:flex;align-items:center;gap:8px}
+.slider-group label .label-icon{font-size:1rem}
+input[type="range"]{flex:1;min-width:120px;height:4px;background:var(--border-color);border-radius:4px;
+  -webkit-appearance:none;appearance:none;cursor:pointer;transition:background .2s}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;
+  border-radius:50%;background:var(--accent-gradient);border:2px solid var(--bg-secondary);
+  box-shadow:0 0 20px rgba(108,140,255,.3);cursor:pointer;transition:transform .2s}
+input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.1)}
+input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent-gradient);
+  border:2px solid var(--bg-secondary);box-shadow:0 0 20px rgba(108,140,255,.3);cursor:pointer}
+.slider-val{min-width:60px;text-align:right;font-family:'Inter',monospace;color:var(--accent-primary);
+  font-weight:700;font-size:1rem;background:rgba(108,140,255,.08);padding:2px 14px;border-radius:100px}
+.search-area{display:flex;gap:12px;flex-wrap:wrap}
+.search-area input{flex:1;min-width:200px;background:var(--bg-input);color:var(--text-primary);
+  border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:12px 18px;font-size:.95rem;
+  font-family:'Inter',sans-serif;transition:all var(--transition)}
+.search-area input:focus{outline:none;border-color:var(--accent-primary);box-shadow:0 0 0 3px rgba(108,140,255,.12)}
+.search-area input::placeholder{color:var(--text-muted)}
+textarea{width:100%;height:130px;background:var(--bg-input);color:var(--text-primary);
+  border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:14px 18px;font-size:.95rem;
+  font-family:'Inter',sans-serif;resize:vertical;transition:all var(--transition);line-height:1.6}
+textarea:focus{outline:none;border-color:var(--accent-primary);box-shadow:0 0 0 3px rgba(108,140,255,.12)}
+textarea::placeholder{color:var(--text-muted)}
+.button-row{display:flex;justify-content:flex-end;gap:12px;margin-top:4px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent-gradient);color:#fff;border:none;
+  border-radius:var(--radius-sm);padding:12px 28px;font-size:.95rem;font-weight:600;cursor:pointer;
+  transition:all var(--transition);font-family:'Inter',sans-serif;box-shadow:0 4px 16px rgba(108,140,255,.2)}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 28px rgba(108,140,255,.35)}
+.btn:active:not(:disabled){transform:translateY(0)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-secondary{background:var(--bg-card);color:var(--text-secondary);box-shadow:none;
+  border:1px solid var(--border-color)}
+.btn-secondary:hover:not(:disabled){background:var(--border-color);color:var(--text-primary);box-shadow:none}
+.btn .spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.2);
+  border-top:2px solid #fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+.output-box{background:var(--bg-input);border-radius:var(--radius-sm);padding:20px 24px;min-height:120px;
+  line-height:2;font-size:1.05rem;white-space:pre-wrap;word-break:break-word;border:1px solid var(--border-color);
+  margin-bottom:16px;transition:border-color var(--transition)}
+.defossilized{background:rgba(108,140,255,.12);border-bottom:2px dashed var(--accent-primary);color:#e8edf5;
+  padding:2px 10px;border-radius:6px;font-weight:600;cursor:help;transition:all .2s ease;position:relative;
+  display:inline-block}
+.defossilized:hover{background:rgba(108,140,255,.22);transform:translateY(-1px)}
+.defossilized .tooltip{display:none;position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);
+  background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:14px 18px;
+  font-size:.8rem;font-weight:400;white-space:nowrap;color:var(--text-primary);z-index:100;box-shadow:var(--shadow);
+  min-width:300px;text-align:left;line-height:1.6}
+.defossilized .tooltip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  border:8px solid transparent;border-top-color:var(--bg-card)}
+.defossilized:hover .tooltip{display:block}
+.sphere-container{background:var(--bg-card);border-radius:var(--radius-sm);padding:0;margin:16px 0;
+  border:1px solid var(--border-color);position:relative;overflow:hidden;min-height:680px;height:680px}
+.sphere-container canvas{width:100%!important;height:100%!important;display:block}
+.sphere-controls{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;
+  flex-wrap:wrap;justify-content:center;z-index:10;background:rgba(0,0,0,.75);padding:8px 14px;
+  border-radius:var(--radius-sm);border:1px solid var(--border-color);max-width:96%}
+.sphere-controls .btn-sm{padding:6px 12px;font-size:.72rem;background:var(--bg-input);
+  border:1px solid var(--border-color);border-radius:var(--radius-sm);color:var(--text-secondary);cursor:pointer;
+  transition:all var(--transition);font-family:'Inter',sans-serif;white-space:nowrap}
+.sphere-controls .btn-sm:hover{border-color:var(--accent-primary);color:var(--text-primary)}
+.sphere-controls .btn-sm.active{background:var(--accent-primary);color:#fff;border-color:var(--accent-primary)}
+.sphere-legend{position:absolute;top:16px;right:16px;background:rgba(0,0,0,.72);padding:10px 14px;
+  border-radius:var(--radius-sm);border:1px solid var(--border-color);z-index:10;font-size:.66rem;
+  color:var(--text-secondary);max-width:200px;line-height:1.5}
+.sphere-legend .item{display:flex;align-items:center;gap:8px;padding:2px 0}
+.sphere-legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.sphere-info{position:absolute;bottom:70px;left:16px;background:rgba(0,0,0,.72);padding:8px 14px;
+  border-radius:var(--radius-sm);border:1px solid var(--border-color);z-index:10;font-size:.7rem;
+  color:var(--text-muted);max-width:270px;line-height:1.5}
+.sphere-info strong{color:var(--text-secondary)}
+.click-hint{position:absolute;bottom:120px;left:50%;transform:translateX(-50%);
+  background:rgba(108,140,255,.15);border:1px solid rgba(108,140,255,.2);border-radius:100px;padding:6px 18px;
+  font-size:.7rem;color:var(--accent-primary);z-index:10;animation:pulse-hint 2s ease-in-out infinite;
+  pointer-events:none}
+@keyframes pulse-hint{0%,100%{opacity:.5;transform:translateX(-50%) scale(1)}
+  50%{opacity:1;transform:translateX(-50%) scale(1.05)}}
+.comparison-view{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:16px}
+.comparison-view .original,.comparison-view .corrected,.comparison-view .defossilized-text{padding:12px 16px;
+  background:var(--bg-input);border-radius:var(--radius-sm);font-size:.95rem;line-height:1.7}
+.comparison-view .original{border-left:3px solid var(--text-muted);color:var(--text-secondary)}
+.comparison-view .corrected{border-left:3px solid var(--fossil-low);color:var(--fossil-low)}
+.comparison-view .defossilized-text{border-left:3px solid var(--accent-primary);color:var(--text-primary)}
+.comparison-view .label{font-size:.65rem;text-transform:uppercase;letter-spacing:.5px;font-weight:600;
+  color:var(--text-muted);margin-bottom:6px;display:block}
+.word-detail{background:var(--bg-input);border-radius:var(--radius-sm);padding:20px 24px;margin-top:12px;
+  border:1px solid var(--border-color)}
+.word-detail h4{color:var(--accent-primary);margin-bottom:12px;font-size:1.3rem}
+.word-detail .score-display{display:inline-block;padding:4px 16px;border-radius:100px;font-weight:600;margin:4px 0 12px}
+.timeline-container{background:var(--bg-card);border-radius:var(--radius-sm);padding:20px;margin:16px 0;
+  border:1px solid var(--border-color);overflow-x:auto}
+.timeline{display:flex;gap:0;position:relative;padding:20px 0 10px;min-width:700px}
+.timeline::before{content:'';position:absolute;top:30px;left:20px;right:20px;height:3px;
+  background:linear-gradient(to right,var(--fossil-high),var(--fossil-med),var(--fossil-low));border-radius:2px}
+.timeline-item{flex:1;min-width:120px;position:relative;padding:0 8px;cursor:pointer;transition:all var(--transition)}
+.timeline-item:hover{transform:translateY(-4px)}
+.timeline-item .marker{width:16px;height:16px;border-radius:50%;margin:0 auto 12px;position:relative;z-index:1;
+  border:3px solid var(--bg-card);transition:all var(--transition)}
+.timeline-item:hover .marker{transform:scale(1.2);border-color:var(--accent-primary)}
+.timeline-item .content{text-align:center;padding:8px 4px;background:var(--bg-input);border-radius:var(--radius-sm);
+  border:1px solid var(--border-color);transition:all var(--transition)}
+.timeline-item:hover .content{border-color:var(--accent-primary);box-shadow:0 4px 16px rgba(108,140,255,.1)}
+.timeline-item .year{font-size:.7rem;font-weight:700;color:var(--accent-primary);display:block;margin-bottom:2px}
+.timeline-item .era{font-size:.6rem;font-weight:500;color:var(--text-muted);display:block;margin-bottom:4px}
+.timeline-item .meaning{font-size:.75rem;color:var(--text-primary);line-height:1.3}
+.timeline-item .medium{font-size:.55rem;color:var(--text-muted);display:block;margin-top:4px;padding:2px 8px;
+  background:var(--bg-card);border-radius:100px;display:inline-block}
+.timeline-item .score-indicator{font-size:.6rem;font-weight:600;display:block;margin-top:4px;padding:1px 8px;
+  border-radius:100px;background:var(--bg-card)}
+.timeline-item .frequency{font-size:.55rem;color:var(--text-muted);display:block;margin-top:2px}
+.timeline-item.active .content{border-color:var(--accent-primary);background:rgba(108,140,255,.05)}
+.period-detail{background:var(--bg-input);border-radius:var(--radius-sm);padding:16px 20px;margin-top:16px;
+  border:1px solid var(--border-color);display:none}
+.period-detail.visible{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.api-status{font-size:.8rem;color:var(--text-muted);margin-top:12px;padding:10px 16px;background:var(--bg-input);
+  border-radius:var(--radius-sm);border:1px solid var(--border-color);font-family:'Inter',monospace;font-size:.75rem;
+  line-height:1.6;min-height:44px;display:flex;align-items:center;gap:10px;transition:all var(--transition)}
+.api-status .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.api-status.idle .status-dot{background:var(--text-muted)}
+.api-status.success .status-dot{background:var(--fossil-low)}
+.api-status.error .status-dot{background:var(--fossil-high)}
+.api-status.info .status-dot{background:var(--accent-primary)}
+.api-status.success{border-color:var(--fossil-low);color:var(--fossil-low)}
+.api-status.error{border-color:var(--fossil-high);color:var(--fossil-high)}
+.api-status.info{border-color:var(--accent-primary);color:var(--accent-primary)}
+.path-badge{position:absolute;top:16px;left:16px;background:rgba(0,0,0,.78);padding:8px 14px;
+  border-radius:var(--radius-sm);border:1px solid var(--accent-primary);z-index:10;font-size:.7rem;
+  color:var(--accent-primary);display:none;max-width:280px;line-height:1.5}
+.path-badge.visible{display:block}
+.path-badge .path-title{font-weight:700;margin-bottom:2px}
+.path-badge .path-close{position:absolute;top:4px;right:8px;cursor:pointer;color:var(--text-muted);font-size:.9rem}
+.sentence-score{position:absolute;top:16px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.75);padding:8px 18px;border-radius:100px;border:1px solid var(--accent-primary);
+  z-index:10;font-size:.75rem;color:var(--accent-primary);font-weight:600;display:none;align-items:center;gap:8px}
+.sentence-score.visible{display:flex}
+.sentence-score .meter{width:90px;height:6px;background:var(--bg-input);border-radius:4px;overflow:hidden}
+.sentence-score .meter-fill{height:100%;border-radius:4px;transition:width .6s ease}
+.word-toggles{position:absolute;top:56px;left:16px;background:rgba(0,0,0,.78);padding:10px 12px;
+  border-radius:var(--radius-sm);border:1px solid var(--border-color);z-index:10;font-size:.7rem;
+  color:var(--text-secondary);max-width:240px;max-height:280px;overflow-y:auto;display:none}
+.word-toggles.visible{display:block}
+.word-toggles .wt-title{font-weight:700;color:var(--text-primary);margin-bottom:6px;font-size:.72rem;
+  display:flex;align-items:center;gap:6px}
+.word-toggles .wt-row{display:flex;align-items:center;gap:6px;padding:3px 0;cursor:pointer}
+.word-toggles .wt-row:hover{color:var(--text-primary)}
+.word-toggles .wt-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.word-toggles .wt-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.word-toggles .wt-score{font-size:.6rem;color:var(--text-muted)}
+.word-toggles input[type="checkbox"]{accent-color:var(--accent-primary);cursor:pointer}
+.word-toggles .wt-actions{display:flex;gap:4px;margin-top:6px;border-top:1px solid var(--border-color);padding-top:6px}
+.word-toggles .wt-btn{flex:1;padding:3px 6px;font-size:.6rem;background:var(--bg-input);border:1px solid var(--border-color);
+  border-radius:4px;color:var(--text-secondary);cursor:pointer;font-family:'Inter',sans-serif}
+.word-toggles .wt-btn:hover{border-color:var(--accent-primary);color:var(--text-primary)}
+@media(max-width:768px){
+  body{padding:16px}.container{gap:16px}.panel{padding:20px}h1{font-size:2.2rem}
+  .nav-item{padding:8px 14px;font-size:.8rem}.nav-item .shortcut{display:none}
+  .comparison-view{grid-template-columns:1fr}
+  .sphere-container{min-height:500px;height:500px}
+  .sphere-legend{top:8px;right:8px;padding:8px 12px;font-size:.58rem;max-width:150px}
+  .sphere-info{display:none}.click-hint{bottom:80px;font-size:.6rem;padding:4px 12px}
+  .path-badge{top:8px;left:8px;font-size:.6rem;padding:6px 10px;max-width:200px}
+  .sentence-score{top:56px;font-size:.62rem;padding:6px 12px}
+  .word-toggles{top:96px;max-width:200px;max-height:200px;font-size:.62rem}
+  .sphere-controls{bottom:8px;gap:4px;padding:5px 8px}
+  .sphere-controls .btn-sm{padding:4px 8px;font-size:.62rem}
+}
+@media(max-width:480px){
+  .panel{padding:14px}h1{font-size:1.8rem}.button-row{flex-direction:column}
+  .btn{width:100%;justify-content:center}
+  .sphere-container{min-height:380px;height:380px}
+  .click-hint{bottom:60px;font-size:.55rem;padding:3px 10px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-badge"><span class="dot"></span>v17.0 · 3D Axes + Per-Word Tracking + Curve/Trail Modes</div>
+    <h1>Language Defossilization</h1>
+    <p class="subtitle"><span class="highlight">Time × Context × Frequency</span> 3D coordinate space with
+      <span class="highlight">per-word tracking</span> and <span class="highlight">thick trails/curves</span></p>
+  </header>
+
+  <nav class="nav-bar">
+    <button class="nav-item active" data-mode="text"><span class="icon">📝</span> Text Analysis <span class="shortcut">⌘T</span></button>
+    <button class="nav-item" data-mode="word"><span class="icon">🔍</span> Word Evolution <span class="shortcut">⌘W</span></button>
+    <button class="nav-item" data-mode="about"><span class="icon">ℹ️</span> About <span class="shortcut">⌘I</span></button>
+  </nav>
+
+  <div class="panel" id="text-panel">
+    <div class="panel-header"><span class="icon">🧬</span><h3>Defossilized Translation</h3>
+      <span class="badge">3-axis space · track words · curves or trails</span></div>
+    <div class="controls" id="text-mode-controls">
+      <div class="slider-group">
+        <label><span class="label-icon">⚙️</span>Fossilization Threshold</label>
+        <input type="range" id="threshold" min="0" max="100" value="60">
+        <span class="slider-val" id="threshold-val">60%</span>
+      </div>
+      <div class="slider-group">
+        <label><span class="label-icon">🖍️</span>Trail / Curve Width</label>
+        <input type="range" id="trail-width" min="1" max="10" value="5">
+        <span class="slider-val" id="trail-width-val">5</span>
+      </div>
+      <textarea id="text-input" placeholder="Paste modern text here…"></textarea>
+      <div class="button-row">
+        <button class="btn" id="analyze-btn">🔍 Defossilize Text</button>
+        <button class="btn btn-secondary" id="clear-btn">🗑️ Clear</button>
+      </div>
+    </div>
+    <div id="text-output" class="output-box">Awaiting your text…</div>
+
+    <div class="sphere-container" id="sphere-container">
+      <div id="sphere-canvas-wrapper" style="width:100%;height:100%;"></div>
+
+      <div class="sentence-score" id="sentence-score">
+        <span>🧠 Sentence fossilization</span>
+        <div class="meter"><div class="meter-fill" id="sentence-meter"></div></div>
+        <span id="sentence-score-val">--%</span>
+      </div>
+
+      <div class="word-toggles" id="word-toggles">
+        <div class="wt-title">🎯 Track words</div>
+        <div id="wt-list"></div>
+        <div class="wt-actions">
+          <button class="wt-btn" onclick="window.toggleAllWords(true)">All</button>
+          <button class="wt-btn" onclick="window.toggleAllWords(false)">None</button>
+        </div>
+      </div>
+
+      <div class="path-badge" id="path-badge">
+        <span class="path-close" onclick="window.hideEvolutionPath()">✕</span>
+        <div class="path-title" id="path-title">Evolution path</div>
+        <div id="path-desc"></div>
+      </div>
+
+      <div class="sphere-legend">
+        <div class="item"><span class="dot" style="background:#6c8cff;"></span> Core (&gt;70%)</div>
+        <div class="item"><span class="dot" style="background:#a78bfa;"></span> Inner (50–70%)</div>
+        <div class="item"><span class="dot" style="background:#fbbf24;"></span> Middle (30–50%)</div>
+        <div class="item"><span class="dot" style="background:#f87171;"></span> Outer (&lt;30%)</div>
+        <div class="item"><span class="dot" style="background:#34d399;"></span> Connections</div>
+        <div class="item"><span class="dot" style="background:#fff;"></span> Meaning sphere</div>
+        <div class="item"><span class="dot" style="background:#ff5ec4;"></span> Axes</div>
+      </div>
+
+      <div class="sphere-info" id="sphere-info">
+        <strong>🔄 Drag</strong> rotate · <strong>Scroll</strong> zoom<br>
+        <span id="sphere-word-count">0 words</span> · <span id="sphere-avg-score">Avg: --</span>
+      </div>
+
+      <div class="click-hint" id="click-hint">👆 Click any orb to trace · toggle words on the left</div>
+
+      <div class="sphere-controls">
+        <button class="btn-sm" onclick="resetSphereView()">🔄 Reset</button>
+        <button class="btn-sm" onclick="toggleAutoRotate()">⏸️ Auto-Rotate</button>
+        <button class="btn-sm" id="btn-curve-mode" onclick="window.setPathMode('curve')">〰️ Curves</button>
+        <button class="btn-sm" id="btn-trail-mode" onclick="window.setPathMode('trail')">📈 Trails</button>
+        <button class="btn-sm active" id="btn-axes" onclick="window.toggleAxes()">📐 Axes</button>
+        <button class="btn-sm active" id="btn-toggles" onclick="window.toggleWordPanel()">🎯 Track</button>
+        <button class="btn-sm" onclick="window.hideEvolutionPath()">🫥 Hide Path</button>
+        <button class="btn-sm" onclick="zoomSphereIn()">🔍 +</button>
+        <button class="btn-sm" onclick="zoomSphereOut()">🔍 −</button>
+      </div>
+    </div>
+
+    <div class="api-status idle" id="api-status"><span class="status-dot"></span>
+      <span>📡 Ready. Enter text to analyze.</span></div>
+  </div>
+
+  <div class="panel" id="word-panel" style="display:none;">
+    <div class="panel-header"><span class="icon">📜</span><h3>Word Evolution Timeline</h3>
+      <span class="badge">years + frequency</span></div>
+    <div class="controls" id="word-mode-controls">
+      <div class="search-area">
+        <input type="text" id="word-search" placeholder="Enter any word… e.g., 'technology'">
+        <button class="btn" id="search-btn">🔍 Track Evolution</button>
+      </div>
+      <div id="word-result"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="about-panel" style="display:none;">
+    <div class="panel-header"><span class="icon">ℹ️</span><h3>About This Engine</h3><span class="badge">v17.0</span></div>
+    <div style="color:var(--text-secondary);line-height:1.8;font-size:.95rem">
+      <p><strong>Language Defossilization Engine v17.0</strong> puts your sentence into a proper
+      <em>3D coordinate space</em> — each word orb moves through <strong>time (X)</strong>,
+      <strong>context fluctuation (Y)</strong>, and <strong>usage frequency (Z)</strong>. You can
+      toggle which words are tracked, switch between continuous curves and short trails, and adjust
+      the trail/curve width.</p><br>
+      <p><strong>What's new in v17:</strong></p>
+      <ul style="padding-left:20px;margin:8px 0">
+        <li>📐 <strong>3 Axes:</strong> Time (X, blue), Context fluctuations (Y, purple), Usage frequency (Z, amber) — labeled, with grid lines and ticks.</li>
+        <li>🎯 <strong>Per-word tracking:</strong> a toggle panel lists every word with a checkbox; untracked words still orbit but leave no trail/curve.</li>
+        <li>〰️ <strong>Curve vs Trail mode:</strong> switch between continuous CatmullRom curves through each word's whole history and short fading trails.</li>
+        <li>🖍️ <strong>Adjustable width:</strong> 1–10 slider controls the tube radius for trails/curves and connection beams.</li>
+        <li>🪐 <strong>Orbiting orbs</strong> still circle the sentence-meaning sphere, each at its own speed.</li>
+      </ul>
+      <p style="color:var(--text-muted);font-size:.85rem">Built with ❤️ using Three.js r128.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   1. WORD EVOLUTION DATABASE
+   ============================================================ */
+const WORD_EVOLUTION = {
+  "calculate":{root:"to count using small stones (calculi)",current_score:15,
+    etymology:"From Latin 'calculus' (small stone used for counting)",origin:"Latin",
+    physical_root:"counting pebbles on a board",
+    defossilized_meaning:"to move small pebbles one by one to count",
+    sentence_template:"{subj} moved small pebbles one by one to work out {obj}",
+    periods:[
+      {year:"-100",era:"Ancient Rome",meaning:"To count using small stones (calculi)",score:100,medium:"Physical counting",frequency:.02,domain:"Commerce",context:"Roman merchants used calculi on a counting board."},
+      {year:"500",era:"Medieval",meaning:"To compute using mathematical tables",score:85,medium:"Written calculations",frequency:.08,domain:"Scholarship",context:"Monks computed tables by hand."},
+      {year:"1500",era:"Renaissance",meaning:"To perform arithmetic operations",score:70,medium:"Mathematical notation",frequency:.15,domain:"Mathematics",context:"Arithmetic became symbolic."},
+      {year:"1850",era:"Industrial",meaning:"To perform operations using machines",score:50,medium:"Mechanical calculators",frequency:.30,domain:"Industry",context:"Babbage's engines mechanised calculation."},
+      {year:"1950",era:"Digital Age",meaning:"To run operations on computers",score:30,medium:"Digital computing",frequency:.60,domain:"Computer Science",context:"ENIAC ran ballistic calculations."},
+      {year:"2000",era:"Modern",meaning:"To perform abstract mathematical reasoning",score:15,medium:"Software and algorithms",frequency:.90,domain:"AI/ML",context:"Algorithms calculate in the abstract."}
+    ],
+    domains:{Commerce:.10,Scholarship:.15,Mathematics:.30,Industry:.20,"Computer Science":.15,"AI/ML":.10}},
+
+  "computer":{root:"a person who calculates",current_score:20,
+    etymology:"From Latin 'computare' (to sum up, count together)",origin:"Latin",
+    physical_root:"a human being doing arithmetic",
+    defossilized_meaning:"a person who works out sums by hand",
+    sentence_template:"{subj} worked out sums by hand as {obj}",
+    periods:[
+      {year:"-100",era:"Ancient Rome",meaning:"A person who performs calculations",score:100,medium:"Human computation",frequency:.01,domain:"Labor",context:"'Computer' was a job title for human calculators."},
+      {year:"1600",era:"17th Century",meaning:"A person employed to do calculations",score:90,medium:"Manual computation",frequency:.05,domain:"Commerce",context:"Human computers did navigational sums."},
+      {year:"1850",era:"Industrial",meaning:"A mechanical device that calculates",score:65,medium:"Mechanical devices",frequency:.15,domain:"Engineering",context:"Mechanical calculators appeared."},
+      {year:"1945",era:"Digital Age",meaning:"An electronic device that processes data",score:40,medium:"Electronic circuits",frequency:.50,domain:"Technology",context:"Electronic computers replaced human ones."},
+      {year:"1990",era:"Modern",meaning:"A digital device for processing information",score:20,medium:"Digital systems",frequency:.95,domain:"Technology",context:"Computers became personal and ubiquitous."}
+    ],
+    domains:{Labor:.05,Commerce:.15,Engineering:.25,Technology:.40,Science:.15}},
+
+  "technology":{root:"systematic treatment of an art or craft",current_score:25,
+    etymology:"From Greek 'tekhnologia' (systematic treatment of an art)",origin:"Greek",
+    physical_root:"the systematic study of a craft",
+    defossilized_meaning:"the craft of making things systematically",
+    sentence_template:"{subj} practiced the craft of making {obj} systematically",
+    periods:[
+      {year:"-400",era:"Ancient Greece",meaning:"Systematic treatment of an art or craft",score:100,medium:"Oral tradition",frequency:.02,domain:"Philosophy",context:"Tekhnologia was talk about craft."},
+      {year:"800",era:"Medieval",meaning:"Practical knowledge of crafts and trades",score:85,medium:"Guilds and workshops",frequency:.08,domain:"Craftsmanship",context:"Guilds taught practical craft knowledge."},
+      {year:"1750",era:"Industrial",meaning:"Scientific knowledge applied to industry",score:60,medium:"Factories and machines",frequency:.25,domain:"Industry",context:"Technology became industrial."},
+      {year:"1920",era:"20th Century",meaning:"Machines and systems that improve life",score:40,medium:"Electronics and engineering",frequency:.55,domain:"Engineering",context:"Technology meant machinery."},
+      {year:"1995",era:"Modern",meaning:"Digital systems and advanced scientific knowledge",score:25,medium:"Digital and information systems",frequency:.92,domain:"Digital",context:"Technology now means digital systems."}
+    ],
+    domains:{Philosophy:.05,Craftsmanship:.15,Industry:.25,Engineering:.30,Digital:.25}},
+
+  "digital":{root:"counting on fingers",current_score:35,
+    etymology:"From Latin 'digitus' (finger or toe)",origin:"Latin",
+    physical_root:"fingers used for counting",
+    defossilized_meaning:"counted on the fingers",
+    sentence_template:"{subj} counted {obj} on fingers",
+    periods:[
+      {year:"-500",era:"Ancient",meaning:"Relating to fingers (digits)",score:100,medium:"Manual counting",frequency:.10,domain:"Human Body",context:"Digits were fingers."},
+      {year:"1450",era:"15th Century",meaning:"Numbers expressed in digits",score:85,medium:"Written numerals",frequency:.20,domain:"Mathematics",context:"Digits became written numerals."},
+      {year:"1650",era:"17th Century",meaning:"Numerical representation",score:70,medium:"Mathematical notation",frequency:.30,domain:"Mathematics",context:"Numbers became notation."},
+      {year:"1940",era:"20th Century",meaning:"Electronic signals as numbers",score:50,medium:"Electronic circuits",frequency:.50,domain:"Electronics",context:"Signals encoded numbers."},
+      {year:"1980",era:"Modern",meaning:"Computerized, binary-coded information",score:35,medium:"Digital systems",frequency:.95,domain:"Computer Science",context:"Digital now means binary."}
+    ],
+    domains:{"Human Body":.05,Mathematics:.30,Electronics:.25,"Computer Science":.30,Communication:.10}},
+
+  "science":{root:"knowledge gained through observation",current_score:30,
+    etymology:"From Latin 'scientia' (knowledge, understanding)",origin:"Latin",
+    physical_root:"observation and experience of nature",
+    defossilized_meaning:"understanding gained by watching nature closely",
+    sentence_template:"{subj} watched {obj} closely to understand it",
+    periods:[
+      {year:"-400",era:"Ancient Greece",meaning:"Knowledge and understanding of nature",score:100,medium:"Philosophical inquiry",frequency:.05,domain:"Philosophy",context:"Scientia meant knowledge."},
+      {year:"800",era:"Medieval",meaning:"Systematic knowledge of the natural world",score:85,medium:"Scholarly study",frequency:.10,domain:"Scholarship",context:"Scholars catalogued nature."},
+      {year:"1600",era:"Scientific Revolution",meaning:"Knowledge gained through experiment",score:70,medium:"Empirical investigation",frequency:.25,domain:"Research",context:"Experiment became central."},
+      {year:"1850",era:"19th Century",meaning:"Systematic study of the physical world",score:50,medium:"Laboratory research",frequency:.50,domain:"Science",context:"Laboratories institutionalised science."},
+      {year:"1950",era:"Modern",meaning:"Advanced empirical and theoretical study",score:30,medium:"Digital research and AI",frequency:.85,domain:"Technology",context:"Science is now computational."}
+    ],
+    domains:{Philosophy:.10,Scholarship:.15,Research:.25,Science:.35,Technology:.15}},
+
+  "carve":{root:"to cut into wood or stone",current_score:100,
+    etymology:"From Old English 'ceorfan'",origin:"Old English",physical_root:"cutting with a sharp tool",
+    defossilized_meaning:"to cut into wood or stone",
+    sentence_template:"{subj} cut {obj} into wood or stone",
+    periods:[
+      {year:"-500",era:"Ancient",meaning:"To cut into wood or stone with a tool",score:100,medium:"Stone and wood carving",frequency:.30,domain:"Craftsmanship",context:"Carving was a physical craft."},
+      {year:"800",era:"Medieval",meaning:"To create sculptures or inscriptions",score:100,medium:"Stone masonry",frequency:.40,domain:"Art",context:"Masons carved stone."},
+      {year:"1400",era:"Renaissance",meaning:"To sculpt or engrave",score:100,medium:"Artistic carving",frequency:.50,domain:"Art",context:"Sculptors carved marble."},
+      {year:"1800",era:"Modern",meaning:"To cut or shape materials",score:100,medium:"Various crafts",frequency:.60,domain:"Craftsmanship",context:"Carving remained physical."}
+    ],
+    domains:{Craftsmanship:.40,Art:.40,Construction:.10,Sculpture:.10}},
+
+  "forge":{root:"to shape metal by heating and hammering",current_score:95,
+    etymology:"From Latin 'fabrica' (workshop, smithy)",origin:"Latin",
+    physical_root:"heating and hammering metal",
+    defossilized_meaning:"to heat and hammer metal into shape",
+    sentence_template:"{subj} heated and hammered {obj} into shape",
+    periods:[
+      {year:"-500",era:"Ancient",meaning:"To shape metal in a furnace",score:100,medium:"Smithy and anvil",frequency:.25,domain:"Craftsmanship",context:"Smiths forged iron."},
+      {year:"800",era:"Medieval",meaning:"To create metal tools and weapons",score:100,medium:"Blacksmithing",frequency:.35,domain:"Craftsmanship",context:"Blacksmiths forged tools."},
+      {year:"1750",era:"Industrial",meaning:"To produce metal goods",score:90,medium:"Industrial forging",frequency:.55,domain:"Industry",context:"Factories forged steel."},
+      {year:"1950",era:"Modern",meaning:"To create or establish something (abstract)",score:80,medium:"Abstract creation",frequency:.70,domain:"Abstract",context:"'Forge' became abstract."}
+    ],
+    domains:{Craftsmanship:.35,Industry:.30,Abstract:.20,Engineering:.15}},
+
+  "anvil":{root:"heavy iron block for forging",current_score:90,
+    etymology:"From Old English 'anfilt'",origin:"Old English",
+    physical_root:"a block of iron used as a work surface",
+    defossilized_meaning:"a heavy iron block you hammer hot metal on",
+    sentence_template:"{subj} hammered {obj} on a heavy iron block",
+    periods:[
+      {year:"-500",era:"Ancient",meaning:"A heavy iron block used in forging",score:100,medium:"Blacksmithing",frequency:.20,domain:"Craftsmanship",context:"Anvils were iron blocks."},
+      {year:"800",era:"Medieval",meaning:"A tool for shaping metal",score:100,medium:"Smithy",frequency:.30,domain:"Craftsmanship",context:"Anvils shaped weapons."},
+      {year:"1750",era:"Industrial",meaning:"A hard surface for metalworking",score:95,medium:"Industrial workshops",frequency:.50,domain:"Industry",context:"Anvils industrialised."},
+      {year:"1950",era:"Modern",meaning:"A reference to something hard and unyielding",score:85,medium:"Metaphorical use",frequency:.65,domain:"Abstract",context:"'Anvil' became a metaphor."}
+    ],
+    domains:{Craftsmanship:.35,Industry:.30,Abstract:.20,Construction:.15}},
+
+  "project":{root:"to throw forward",current_score:45,
+    etymology:"From Latin 'proicere' (to throw forward)",origin:"Latin",
+    physical_root:"throwing something forward",
+    defossilized_meaning:"to throw something forward",
+    sentence_template:"{subj} threw {obj} forward",
+    periods:[
+      {year:"-100",era:"Ancient Rome",meaning:"To throw something forward",score:100,medium:"Physical throwing",frequency:.05,domain:"Physics",context:"Proicere was literally throwing."},
+      {year:"1500",era:"Renaissance",meaning:"To plan or scheme",score:70,medium:"Planning",frequency:.20,domain:"Commerce",context:"A project became a plan."},
+      {year:"1850",era:"Industrial",meaning:"An organized undertaking",score:50,medium:"Industrial projects",frequency:.50,domain:"Industry",context:"Projects built railways."},
+      {year:"1950",era:"Modern",meaning:"A structured enterprise",score:45,medium:"Management",frequency:.85,domain:"Business",context:"Project management emerged."}
+    ],
+    domains:{Physics:.10,Commerce:.25,Industry:.30,Business:.35}},
+
+  "budget":{root:"a small leather bag",current_score:40,
+    etymology:"From Old French 'bougette' (little leather bag)",origin:"French",
+    physical_root:"a small leather bag for coins",
+    defossilized_meaning:"a small leather bag holding coins",
+    sentence_template:"{subj} put {obj} in a small leather bag",
+    periods:[
+      {year:"1400",era:"Medieval",meaning:"A small leather bag",score:100,medium:"Leather bag",frequency:.05,domain:"Commerce",context:"Bougette was literally a bag."},
+      {year:"1700",era:"Early Modern",meaning:"The contents of the bag (money)",score:80,medium:"Coinage",frequency:.20,domain:"Finance",context:"The bag's contents became the budget."},
+      {year:"1850",era:"Industrial",meaning:"A financial plan",score:60,medium:"Ledgers",frequency:.50,domain:"Finance",context:"Governments planned budgets."},
+      {year:"1950",era:"Modern",meaning:"An allocated sum of money",score:40,medium:"Accounting",frequency:.90,domain:"Finance",context:"Budgets became abstract allocations."}
+    ],
+    domains:{Commerce:.20,Finance:.60,Accounting:.15,Government:.05}},
+
+  "corporate":{root:"forming into a body",current_score:35,
+    etymology:"From Latin 'corpus' (body)",origin:"Latin",
+    physical_root:"forming a body",
+    defossilized_meaning:"forming into a single body",
+    sentence_template:"{subj} formed {obj} into one body",
+    periods:[
+      {year:"-100",era:"Ancient Rome",meaning:"Forming into a body",score:100,medium:"Physical bodies",frequency:.05,domain:"Philosophy",context:"Corpus meant body."},
+      {year:"1500",era:"Renaissance",meaning:"A body of people",score:75,medium:"Guilds",frequency:.25,domain:"Society",context:"Corporations were bodies of people."},
+      {year:"1850",era:"Industrial",meaning:"A business body",score:50,medium:"Companies",frequency:.60,domain:"Business",context:"Corporate bodies became companies."},
+      {year:"1950",era:"Modern",meaning:"Relating to large businesses",score:35,medium:"Corporate structure",frequency:.90,domain:"Business",context:"Corporate became an adjective for big business."}
+    ],
+    domains:{Philosophy:.10,Society:.20,Business:.55,Law:.15}}
+};
+
+/* ============================================================
+   2. MORPHOLOGY ENGINE
+   ============================================================ */
+const EvolutionCache = new Map();
+function getWordEvolution(word){
+  const lower = String(word||'').toLowerCase().trim();
+  if (EvolutionCache.has(lower)) return EvolutionCache.get(lower);
+  let result = null;
+  if (WORD_EVOLUTION[lower]) result = WORD_EVOLUTION[lower];
+  if (!result){
+    const candidates = [];
+    const rules = [
+      [/ies$/,'y'], [/ing$/,''], [/ing$/,'e'], [/ed$/,''], [/ed$/,'e'],
+      [/s$/,''], [/es$/,''], [/tion$/,'te'], [/tion$/,'t'], [/ment$/,''],
+      [/ity$/,'e'], [/ity$/,''], [/ness$/,''], [/ology$/,''], [/er$/,''],
+      [/or$/,''], [/ly$/,''], [/al$/,''], [/ic$/,''], [/ive$/,''], [/ize$/,'']
+    ];
+    for (const [re, rep] of rules) candidates.push(lower.replace(re, rep));
+    candidates.push(lower.slice(0,-1), lower.slice(0,-2));
+    for (const c of candidates){
+      if (c && c.length > 2 && WORD_EVOLUTION[c]){ result = WORD_EVOLUTION[c]; break; }
+    }
+  }
+  EvolutionCache.set(lower, result || null);
+  return result || null;
+}
+
+/* ============================================================
+   3. SENTENCE PARSER + REWRITER
+   ============================================================ */
+const STOPWORDS = new Set(['the','a','an','and','or','but','of','in','on','at','to','for','with','from','by',
+  'is','are','was','were','be','been','being','that','this','these','those','it','its','as','into','about',
+  'our','their','his','her','my','your','we','they','he','she','i','you','has','have','had','will','would',
+  'can','could','should','may','might','do','does','did','not','no','so','if','then','than','when','where',
+  'which','who','whom','whose','what','how','why','all','each','every','both','few','more','most','other',
+  'some','such','only','own','same','very','just','also','there','here']);
+
+const VERB_HINTS = new Set(['is','are','was','were','be','been','being','has','have','had','will','would',
+  'can','could','should','may','might','do','does','did','makes','make','made','shapes','shape','shaped',
+  'calculates','calculate','calculated','uses','use','used','builds','build','built','forges','forge','forged',
+  'carves','carve','carved','creates','create','created','forms','form','formed','holds','hold','held',
+  'runs','run','ran','tracks','track','tracked','gives','give','gave','shows','show','showed','needs','need','needed']);
+
+function tokenizeSentence(text){ return text.match(/(\s+|[^\s]+)/g) || []; }
+function splitWordPunct(token){
+  const m = token.match(/^([^a-zA-Z']*)([a-zA-Z']+)([^a-zA-Z']*)$/);
+  if (!m) return null;
+  return { pre:m[1], word:m[2], post:m[3] };
+}
+function analyzeSentence(text){
+  const tokens = tokenizeSentence(text);
+  const slots = []; let wordIndex = 0;
+  for (const tok of tokens){
+    if (/^\s+$/.test(tok)){ slots.push({type:'space',value:tok}); continue; }
+    const parts = splitWordPunct(tok);
+    if (!parts){ slots.push({type:'punct',value:tok}); continue; }
+    slots.push({type:'word', pre:parts.pre, word:parts.word, post:parts.post,
+      lower:parts.word.toLowerCase(), index:wordIndex++, raw:tok});
+  }
+  for (const s of slots){
+    if (s.type !== 'word') continue;
+    if (VERB_HINTS.has(s.lower)) s.tag = 'verb';
+    else if (s.index === 0) s.tag = 'subject-candidate';
+    else if (STOPWORDS.has(s.lower)) s.tag = 'function';
+    else s.tag = 'content';
+  }
+  const verbSlot = slots.find(s => s.type==='word' && s.tag==='verb') || null;
+  let subjectStart = -1;
+  if (verbSlot){
+    const vi = slots.indexOf(verbSlot);
+    for (let i=vi-1; i>=0; i--){
+      const s = slots[i];
+      if (s.type==='word' && s.tag!=='function'){ subjectStart = i; break; }
+    }
+  }
+  return { slots, verbSlot, subjectStart };
+}
+
+function defossilizeSentence(text, threshold){
+  const parsed = analyzeSentence(text);
+  const { slots, verbSlot, subjectStart } = parsed;
+  const scoreCache = []; const substitutions = [];
+
+  for (const s of slots){
+    if (s.type !== 'word') continue;
+    const data = getWordEvolution(s.word);
+    let score = 50;
+    if (data){ score = data.current_score ?? data.periods[data.periods.length-1].score ?? 50; }
+    else {
+      if (s.lower.length > 8) score = 30;
+      if (/(tion|ment|ity|ness)$/.test(s.lower)) score = 20;
+      if (/(er|or|ly)$/.test(s.lower)) score = 60;
+    }
+    s.score = score; s.data = data; s.fossilized = score <= threshold;
+    scoreCache.push({word:s.word, score});
+  }
+
+  let subjectPhrase = '';
+  if (subjectStart >= 0 && verbSlot){
+    const subjTokens = [];
+    for (let i=subjectStart; i<slots.indexOf(verbSlot); i++){
+      const s = slots[i];
+      if (s.type==='word') subjTokens.push(s);
+      else if (s.type==='punct' && subjTokens.length) { subjTokens.push(s); break; }
+    }
+    const contentSubj = subjTokens.filter(t => t.type==='word' && t.tag!=='function');
+    if (contentSubj.length){
+      const head = contentSubj[contentSubj.length-1];
+      subjectPhrase = 'the ' + head.word;
+    }
+  }
+  let objectPhrase = '';
+  if (verbSlot){
+    const vi = slots.indexOf(verbSlot);
+    const objTokens = [];
+    for (let i=vi+1; i<slots.length; i++){
+      const s = slots[i];
+      if (s.type==='word' && s.tag!=='function') objTokens.push(s);
+      if (s.type==='punct') break;
+    }
+    if (objTokens.length){
+      const withData = objTokens.find(t => t.data);
+      const head = withData || objTokens[objTokens.length-1];
+      objectPhrase = 'the ' + head.word;
+    }
+  }
+
+  let templateApplied = false;
+  let outputSlots = slots.map(s => ({...s}));
+  const fossilizedCandidates = outputSlots.filter(s =>
+    s.type==='word' && s.fossilized && s.data && s.data.sentence_template && s.tag!=='function'
+  );
+  fossilizedCandidates.sort((a,b)=>{
+    const prio = s => s.tag==='verb' ? 0 : (s.tag==='content' ? 1 : 2);
+    return prio(a)-prio(b);
+  });
+
+  if (fossilizedCandidates.length){
+    const target = fossilizedCandidates[0];
+    const data = target.data;
+    const subj = subjectPhrase || 'the thing';
+    const obj = objectPhrase || 'it';
+    let rewritten = data.sentence_template.replace('{subj}', subj).replace('{obj}', obj);
+    const origEnd = text.match(/[.!?]\s*$/);
+    if (origEnd) rewritten = rewritten.replace(/[.!?]?$/,'') + origEnd[0].trim();
+    templateApplied = true;
+    substitutions.push({from:target.word, to:rewritten, score:target.score, data});
+    for (const s of outputSlots){
+      if (s.type==='word' && s.word === target.word && s.index === target.index){
+        s.defossilized = data.physical_root;
+      }
+    }
+  }
+
+  for (const s of outputSlots){
+    if (s.type !== 'word') continue;
+    if (!s.fossilized || !s.data) continue;
+    if (templateApplied && s.word === fossilizedCandidates[0].word) continue;
+    const root = s.data.physical_root || (s.data.periods && s.data.periods[0].meaning) || 'a physical action';
+    s.defossilized = root;
+    substitutions.push({from:s.word, to:root, score:s.score, data:s.data});
+  }
+
+  let defossilized = '';
+  if (templateApplied){ defossilized = substitutions[0].to; }
+  else {
+    const parts = [];
+    for (const s of outputSlots){
+      if (s.type==='space' || s.type==='punct') parts.push(s.value);
+      else if (s.defossilized) parts.push(s.pre + s.defossilized + s.post);
+      else parts.push(s.pre + s.word + s.post);
+    }
+    defossilized = parts.join('');
+  }
+
+  const corrected = advancedGrammarCorrection(text);
+  const wordScoresArr = scoreCache.map(s=>s.score);
+  const sentenceScore = wordScoresArr.length
+    ? Math.round(wordScoresArr.reduce((a,b)=>a+b,0)/wordScoresArr.length)
+    : 50;
+
+  return { defossilized, corrected, wordScores: scoreCache, substitutions, parsed, sentenceScore };
+}
+
+/* ============================================================
+   4. GRAMMAR CORRECTION
+   ============================================================ */
+function advancedGrammarCorrection(text){
+  let corrected = text;
+  const contractions = {isnt:"isn't",arent:"aren't",wasnt:"wasn't",werent:"weren't",dont:"don't",doesnt:"doesn't",
+    didnt:"didn't",cant:"can't",couldnt:"couldn't",wouldnt:"wouldn't",shouldnt:"shouldn't",wont:"won't",
+    wouldve:"would've",couldve:"could've",shouldve:"should've",its:"it's",thats:"that's",whats:"what's",
+    whos:"who's",theres:"there's",theyll:"they'll",theyd:"they'd",theyre:"they're"};
+  const misspellings = {alot:"a lot",definately:"definitely",seperate:"separate",occured:"occurred",
+    occurance:"occurrence",aquire:"acquire",accomodate:"accommodate",embarass:"embarrass",
+    existance:"existence",independant:"independent",maintainance:"maintenance",millenium:"millennium",
+    neccessary:"necessary",occassion:"occasion",possession:"possession",priviledge:"privilege",
+    reccomend:"recommend",succesful:"successful",untill:"until",teh:"the",adn:"and",thier:"their"};
+
+  const words = corrected.split(/\s+/);
+  const fixedWords = words.map(w=>{
+    const lower = w.toLowerCase().replace(/[^a-z']/g,'');
+    if (contractions[lower]) return w.replace(new RegExp(lower,'i'), contractions[lower]);
+    if (misspellings[lower]) return w.replace(new RegExp(lower,'i'), misspellings[lower]);
+    return w;
+  });
+  corrected = fixedWords.join(' ');
+  corrected = corrected.replace(/(^|\.\s+)([a-z])/g,(m,p1,p2)=>p1+p2.toUpperCase());
+  if (corrected.length>0 && !/[.!?]$/.test(corrected)) corrected += '.';
+  return corrected;
+}
+
+/* ============================================================
+   5. THREE.JS SCENE — 3D AXIS SPACE + ORBITING ORBS
+   ============================================================ */
+let sphereScene, sphereCamera, sphereRenderer, sphereControls;
+let sphereObjects = [], sphereLines = [], sphereClickableObjects = [];
+let autoRotate = false, sphereInitialized = false, currentWords = [];
+let raycaster, mouse;
+
+let meaningSphere = null, meaningGlow = null, meaningWire = null;
+let sentenceScoreValue = 50;
+
+let orbGroup = null;
+let orbs = [];
+
+// Axes
+let axesGroup = null;
+let axesVisible = true;
+const AXIS_LENGTH = 7;
+
+// Path / trail mode
+let pathMode = 'curve';       // 'curve' | 'trail'
+let trailWidth = 5;           // 1..10 slider
+let wordTogglesVisible = true;
+
+// Tracked words map (word -> bool)
+const trackedWords = new Map();
+
+// Evolution path (single word thick curve)
+let pathGroup = null, pathCurve = null, pathMarkers = [];
+
+function layerColor(score){
+  if (score >= 70) return 0x6c8cff;
+  if (score >= 50) return 0xa78bfa;
+  if (score >= 30) return 0xfbbf24;
+  return 0xf87171;
+}
+
+function initSphere(){
+  const container = document.getElementById('sphere-canvas-wrapper');
+  if (!container) return;
+  if (typeof THREE === 'undefined'){ setTimeout(initSphere, 500); return; }
+
+  if (sphereRenderer){
+    if (sphereRenderer.domElement._clickHandler){
+      sphereRenderer.domElement.removeEventListener('click', sphereRenderer.domElement._clickHandler);
+      sphereRenderer.domElement.removeEventListener('pointermove', sphereRenderer.domElement._moveHandler);
+    }
+    sphereRenderer.dispose();
+    sphereRenderer.domElement.remove();
+  }
+
+  const width = container.clientWidth || 600;
+  const height = container.clientHeight || 500;
+
+  sphereScene = new THREE.Scene();
+  sphereCamera = new THREE.PerspectiveCamera(55, width/height, 0.1, 1000);
+  sphereCamera.position.set(9, 7, 13);
+  sphereCamera.lookAt(0,0,0);
+
+  sphereRenderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  sphereRenderer.setSize(width,height);
+  sphereRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  sphereRenderer.setClearColor(0x0a0e17, 0);
+  container.appendChild(sphereRenderer.domElement);
+
+  if (typeof THREE.OrbitControls !== 'undefined'){
+    sphereControls = new THREE.OrbitControls(sphereCamera, sphereRenderer.domElement);
+    sphereControls.enableDamping = true;
+    sphereControls.dampingFactor = 0.08;
+    sphereControls.rotateSpeed = 0.8;
+    sphereControls.autoRotate = false;
+    sphereControls.minDistance = 3;
+    sphereControls.maxDistance = 40;
+  }
+
+  sphereScene.add(new THREE.AmbientLight(0x404060, 0.7));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  dirLight.position.set(6,10,8); sphereScene.add(dirLight);
+  const backLight = new THREE.DirectionalLight(0x4488ff, 0.6);
+  backLight.position.set(-6,-5,-10); sphereScene.add(backLight);
+  const pointLight = new THREE.PointLight(0x6c8cff, 0.8, 30);
+  sphereScene.add(pointLight);
+
+  const starsGeometry = new THREE.BufferGeometry();
+  const starsCount = 2000, starsPos = new Float32Array(starsCount*3);
+  for (let i=0;i<starsCount*3;i++) starsPos[i] = (Math.random()-0.5)*200;
+  starsGeometry.setAttribute('position', new THREE.BufferAttribute(starsPos,3));
+  const stars = new THREE.Points(starsGeometry, new THREE.PointsMaterial({
+    color:0x4488ff, size:0.15, transparent:true, opacity:0.55}));
+  sphereScene.add(stars);
+
+  buildAxes();
+  buildMeaningSphere();
+
+  raycaster = new THREE.Raycaster();
+  mouse = new THREE.Vector2();
+
+  const clickHandler = function(event){
+    if (!raycaster || !sphereCamera || !sphereRenderer) return;
+    const rect = sphereRenderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left)/rect.width)*2 - 1;
+    mouse.y = -((event.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(mouse, sphereCamera);
+
+    if (pathGroup){
+      const markerHits = raycaster.intersectObjects(pathMarkers, false);
+      if (markerHits.length){
+        const m = markerHits[0].object;
+        if (m.userData && m.userData.periodIndex !== undefined){
+          showPathMarkerInfo(m.userData);
+          return;
+        }
+      }
+    }
+
+    const orbHits = raycaster.intersectObjects(sphereClickableObjects, false);
+    if (orbHits.length){
+      const hit = orbHits[0].object;
+      if (hit.userData && hit.userData.word){
+        selectWordAndTrace(hit.userData.word, hit.position.clone());
+      }
+    }
+  };
+
+  const moveHandler = function(event){
+    if (!raycaster || !sphereCamera) return;
+    const rect = sphereRenderer.domElement.getBoundingClientRect();
+    mouse.x = ((event.clientX - rect.left)/rect.width)*2 - 1;
+    mouse.y = -((event.clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(mouse, sphereCamera);
+    const intersects = raycaster.intersectObjects(sphereClickableObjects, false);
+    sphereClickableObjects.forEach(o => { if (o.material && o.material.emissive) o.material.emissiveIntensity = 0.2; });
+    if (intersects.length){
+      const hit = intersects[0].object;
+      if (hit.material && hit.material.emissive) hit.material.emissiveIntensity = 0.9;
+      sphereRenderer.domElement.style.cursor = 'pointer';
+    } else {
+      sphereRenderer.domElement.style.cursor = 'grab';
+    }
+  };
+
+  sphereRenderer.domElement._clickHandler = clickHandler;
+  sphereRenderer.domElement._moveHandler = moveHandler;
+  sphereRenderer.domElement.addEventListener('click', clickHandler);
+  sphereRenderer.domElement.addEventListener('pointermove', moveHandler);
+
+  sphereInitialized = true;
+
+  window.addEventListener('resize', ()=>{
+    if (sphereRenderer && container){
+      const w = container.clientWidth || 600, h = container.clientHeight || 500;
+      sphereRenderer.setSize(w,h);
+      sphereCamera.aspect = w/h;
+      sphereCamera.updateProjectionMatrix();
+    }
+  });
+
+  animateSphere();
+  updateSphereInfo();
+
+  if (currentWords.length > 0){
+    const threshold = parseInt(document.getElementById('threshold').value,10);
+    buildOrbitSystem(currentWords.map(w=>w.word), threshold);
+  }
+  console.log('3D Sentence Sphere v17 initialized');
+}
+
+/* ---- 3 AXES: Time (X), Context (Y), Frequency (Z) ---- */
+function buildAxes(){
+  if (!sphereScene) return;
+  if (axesGroup){ sphereScene.remove(axesGroup); axesGroup = null; }
+
+  axesGroup = new THREE.Group();
+
+  const AX = AXIS_LENGTH;
+
+  // --- X axis: Time ---
+  const xMat = new THREE.MeshBasicMaterial({color:0x6c8cff, transparent:true, opacity:0.85});
+  const xGeo = new THREE.CylinderGeometry(0.035, 0.035, AX*2, 8);
+  const xMesh = new THREE.Mesh(xGeo, xMat);
+  xMesh.rotation.z = Math.PI/2; // along X
+  xMesh.position.set(0,0,0);
+  xMesh.renderOrder = 5;
+  axesGroup.add(xMesh);
+
+  // arrow head
+  const coneGeo = new THREE.ConeGeometry(0.12, 0.32, 8);
+  const xHead = new THREE.Mesh(coneGeo, xMat);
+  xHead.rotation.z = -Math.PI/2;
+  xHead.position.set(AX + 0.16, 0, 0);
+  axesGroup.add(xHead);
+
+  // --- Y axis: Context fluctuations ---
+  const yMat = new THREE.MeshBasicMaterial({color:0xa78bfa, transparent:true, opacity:0.85});
+  const yGeo = new THREE.CylinderGeometry(0.035, 0.035, AX*2, 8);
+  const yMesh = new THREE.Mesh(yGeo, yMat);
+  yMesh.position.set(0,0,0);
+  axesGroup.add(yMesh);
+
+  const yHead = new THREE.Mesh(coneGeo, yMat);
+  yHead.position.set(0, AX + 0.16, 0);
+  axesGroup.add(yHead);
+
+  // --- Z axis: Usage frequency ---
+  const zMat = new THREE.MeshBasicMaterial({color:0xfbbf24, transparent:true, opacity:0.85});
+  const zGeo = new THREE.CylinderGeometry(0.035, 0.035, AX*2, 8);
+  const zMesh = new THREE.Mesh(zGeo, zMat);
+  zMesh.rotation.x = Math.PI/2; // along Z
+  zMesh.position.set(0,0,0);
+  axesGroup.add(zMesh);
+
+  const zHead = new THREE.Mesh(coneGeo, zMat);
+  zHead.rotation.x = Math.PI/2;
+  zHead.position.set(0, 0, AX + 0.16);
+  axesGroup.add(zHead);
+
+  // --- Grid helper ---
+  const grid = new THREE.GridHelper(AX*2, 10, 0x2a3a52, 0x1a2332);
+  grid.position.y = 0;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.35;
+  axesGroup.add(grid);
+
+  // --- Axis labels as sprites ---
+  function makeLabel(text, color, pos){
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(10,14,23,0.85)';
+    const rx=12,ry=10,rw=488,rh=76,rad=16;
+    ctx.beginPath();
+    ctx.moveTo(rx+rad,ry); ctx.lineTo(rx+rw-rad,ry);
+    ctx.quadraticCurveTo(rx+rw,ry,rx+rw,ry+rad);
+    ctx.lineTo(rx+rw,ry+rh-rad);
+    ctx.quadraticCurveTo(rx+rw,ry+rh,rx+rw-rad,ry+rh);
+    ctx.lineTo(rx+rad,ry+rh);
+    ctx.quadraticCurveTo(rx,ry+rh,rx,ry+rh-rad);
+    ctx.lineTo(rx,ry+rad);
+    ctx.quadraticCurveTo(rx,ry,rx+rad,ry);
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#' + new THREE.Color(color).getHexString();
+    ctx.font = 'bold 42px Inter';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(text, 256, 48);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    const sprMat = new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false, sizeAttenuation:true});
+    const spr = new THREE.Sprite(sprMat);
+    spr.position.copy(pos);
+    spr.scale.set(2.4, 0.45, 1);
+    spr.renderOrder = 100;
+    axesGroup.add(spr);
+    return spr;
+  }
+
+  makeLabel('TIME →', 0x6c8cff, new THREE.Vector3(AX + 0.9, 0, 0));
+  makeLabel('CONTEXT ↑', 0xa78bfa, new THREE.Vector3(0, AX + 0.9, 0));
+  makeLabel('FREQUENCY →', 0xfbbf24, new THREE.Vector3(0, 0, AX + 0.9));
+
+  // Ticks along X (time)
+  for (let i = -3; i <= 3; i++){
+    if (i === 0) continue;
+    const tickGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6);
+    const tick = new THREE.Mesh(tickGeo, xMat);
+    tick.position.set(i*2, 0, 0);
+    axesGroup.add(tick);
+  }
+
+  axesGroup.visible = axesVisible;
+  sphereScene.add(axesGroup);
+}
+
+window.toggleAxes = function(){
+  axesVisible = !axesVisible;
+  if (axesGroup) axesGroup.visible = axesVisible;
+  const btn = document.getElementById('btn-axes');
+  if (btn) btn.classList.toggle('active', axesVisible);
+  updateStatus(axesVisible ? '📐 Axes shown' : '📐 Axes hidden', 'info');
+};
+
+/* ---- SENTENCE MEANING SPHERE ---- */
+function buildMeaningSphere(){
+  if (!sphereScene) return;
+  if (meaningSphere){ sphereScene.remove(meaningSphere); meaningSphere = null; }
+
+  meaningSphere = new THREE.Group();
+
+  const coreGeo = new THREE.SphereGeometry(0.95, 48, 48);
+  const coreMat = new THREE.MeshPhongMaterial({
+    color: 0x6c8cff, emissive: 0x6c8cff, emissiveIntensity: 0.6,
+    transparent: true, opacity: 0.35, shininess: 80, side: THREE.DoubleSide
+  });
+  meaningGlow = new THREE.Mesh(coreGeo, coreMat);
+  meaningSphere.add(meaningGlow);
+
+  const wireGeo = new THREE.IcosahedronGeometry(1.15, 2);
+  const wireMat = new THREE.MeshBasicMaterial({
+    color: 0xa78bfa, wireframe: true, transparent: true, opacity: 0.28, depthWrite: false
+  });
+  meaningWire = new THREE.Mesh(wireGeo, wireMat);
+  meaningSphere.add(meaningWire);
+
+  const haloGeo = new THREE.SphereGeometry(1.45, 32, 32);
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: 0x6c8cff, transparent: true, opacity: 0.05, wireframe: true, depthWrite: false
+  });
+  meaningSphere.add(new THREE.Mesh(haloGeo, haloMat));
+
+  const coreLight = new THREE.PointLight(0x6c8cff, 1.2, 8);
+  meaningSphere.add(coreLight);
+
+  sphereScene.add(meaningSphere);
+}
+
+function updateMeaningSphereFromScore(score){
+  sentenceScoreValue = score;
+  if (!meaningGlow || !meaningWire) return;
+  let color;
+  if (score >= 70) color = new THREE.Color(0x34d399);
+  else if (score >= 40) color = new THREE.Color(0xfbbf24);
+  else color = new THREE.Color(0xf87171);
+
+  meaningGlow.material.color.copy(color);
+  meaningGlow.material.emissive.copy(color);
+  meaningWire.material.color.copy(color).lerp(new THREE.Color(0xa78bfa), 0.4);
+
+  const meter = document.getElementById('sentence-meter');
+  const val = document.getElementById('sentence-score-val');
+  const wrap = document.getElementById('sentence-score');
+  if (meter) meter.style.width = score + '%';
+  if (meter) meter.style.background = '#' + color.getHexString();
+  if (val) val.textContent = score + '%';
+  if (wrap) wrap.classList.add('visible');
+}
+
+/* ---- ORBIT SYSTEM with 3D axis mapping ---- */
+function clearOrbitSystem(){
+  clearEvolutionPath();
+  if (orbGroup){
+    sphereScene.remove(orbGroup);
+    orbGroup.traverse(o=>{
+      if (o.geometry) o.geometry.dispose();
+      if (o.material){
+        if (o.material.map) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
+  }
+  orbGroup = null; orbs = [];
+  sphereObjects = []; sphereClickableObjects = [];
+  sphereLines.forEach(line=>{
+    if (line.parent) sphereScene.remove(line);
+    if (line.geometry) line.geometry.dispose();
+    if (line.material) line.material.dispose();
+  });
+  sphereLines = [];
+  currentWords = [];
+  updateSphereInfo();
+}
+
+function buildOrbitSystem(words, threshold){
+  if (!sphereInitialized){ initSphere(); setTimeout(()=>buildOrbitSystem(words,threshold),300); return; }
+  if (!sphereScene) return;
+  clearOrbitSystem();
+  if (!meaningSphere) buildMeaningSphere();
+
+  if (!words || words.length === 0){
+    updateMeaningSphereFromScore(50);
+    return;
+  }
+
+  const uniqueWords = [...new Set(words)];
+  const nodeData = uniqueWords.map(w=>{
+    const data = getWordEvolution(w);
+    const score = data ? (data.current_score ?? 50) : 50 + Math.random()*30;
+    return {word:w, score, data};
+  });
+  nodeData.sort((a,b)=>b.score-a.score);
+
+  currentWords = nodeData;
+  updateSphereInfo();
+
+  const avgScore = Math.round(nodeData.reduce((s,w)=>s+w.score,0)/nodeData.length);
+  updateMeaningSphereFromScore(avgScore);
+
+  orbGroup = new THREE.Group();
+  sphereScene.add(orbGroup);
+  orbs = [];
+
+  const n = nodeData.length;
+  const TRAIL_LEN = 60;
+
+  // Default: track all words
+  trackedWords.clear();
+
+  nodeData.forEach((node, i) => {
+    const score = node.score;
+    let baseRadius;
+    if (score >= 70) baseRadius = 2.4;
+    else if (score >= 50) baseRadius = 3.4;
+    else if (score >= 30) baseRadius = 4.4;
+    else baseRadius = 5.4;
+    const radius = baseRadius + (i % 3) * 0.35;
+    const color = layerColor(score);
+    const angularSpeed = 0.55 - (score / 100) * 0.40;
+
+    // Data driven by axes: each period has year, frequency, context (use domain weight as proxy)
+    const dataObj = node.data;
+    const periods = dataObj ? dataObj.periods : null;
+    let maxYear = 2000, minYear = -500, maxFreq = 1, minFreq = 0, maxCtx = 1, minCtx = 0;
+    if (periods && periods.length){
+      const years = periods.map(p=>parseInt(p.year,10));
+      maxYear = Math.max(...years); minYear = Math.min(...years);
+      const freqs = periods.map(p=>p.frequency ?? 0.5);
+      maxFreq = Math.max(...freqs); minFreq = Math.min(...freqs);
+      // context fluctuation: use domain weight variation as a proxy
+      const doms = dataObj.domains ? Object.values(dataObj.domains) : [0.5];
+      maxCtx = Math.max(...doms); minCtx = Math.min(...doms);
+    }
+
+    // Precompute 3D "history points" for this word (time, context, freq)
+    // Map into the AXIS_LENGTH*2 range so they sit inside the visible space.
+    const historyPoints = [];
+    if (periods && periods.length){
+      periods.forEach(p => {
+        const y = parseInt(p.year,10);
+        const tNorm = (y - minYear) / Math.max(1, (maxYear - minYear));
+        const freq = p.frequency ?? 0.5;
+        const fNorm = (freq - minFreq) / Math.max(0.0001, (maxFreq - minFreq));
+        // context proxy: pick the domain weight for this period's domain
+        let ctx = 0.5;
+        if (dataObj.domains && p.domain && dataObj.domains[p.domain] !== undefined){
+          ctx = dataObj.domains[p.domain];
+        }
+        const cNorm = (ctx - minCtx) / Math.max(0.0001, (maxCtx - minCtx));
+
+        // Map to axis coordinates: X = time, Y = context, Z = frequency
+        const X = (tNorm - 0.5) * AXIS_LENGTH * 1.6;
+        const Y = (cNorm - 0.5) * AXIS_LENGTH * 0.9;
+        const Z = (fNorm - 0.5) * AXIS_LENGTH * 1.6;
+        historyPoints.push(new THREE.Vector3(X, Y, Z));
+      });
+    }
+
+    // Orb sphere
+    const size = 0.14 + (1 - score/100) * 0.10;
+    const orbGeo = new THREE.SphereGeometry(size, 16, 16);
+    const orbMat = new THREE.MeshPhongMaterial({
+      color: color, emissive: color, emissiveIntensity: 0.35,
+      transparent: true, opacity: 0.95, shininess: 60
+    });
+    const orbMesh = new THREE.Mesh(orbGeo, orbMat);
+    orbMesh.userData = { word: node.word, score: node.score, data: node.data };
+    orbGroup.add(orbMesh);
+    sphereClickableObjects.push(orbMesh);
+
+    const haloGeo = new THREE.SphereGeometry(size * 1.9, 12, 12);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: color, transparent: true, opacity: 0.18,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    orbMesh.add(new THREE.Mesh(haloGeo, haloMat));
+
+    // Label sprite
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 56;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(10,14,23,0.78)';
+    const rx=8,ry=6,rw=240,rh=44,rad=10;
+    ctx.beginPath();
+    ctx.moveTo(rx+rad,ry); ctx.lineTo(rx+rw-rad,ry);
+    ctx.quadraticCurveTo(rx+rw,ry,rx+rw,ry+rad);
+    ctx.lineTo(rx+rw,ry+rh-rad);
+    ctx.quadraticCurveTo(rx+rw,ry+rh,rx+rw-rad,ry+rh);
+    ctx.lineTo(rx+rad,ry+rh);
+    ctx.quadraticCurveTo(rx,ry+rh,rx,ry+rh-rad);
+    ctx.lineTo(rx,ry+rad);
+    ctx.quadraticCurveTo(rx,ry,rx+rad,ry);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = 'bold 16px Inter';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    const label = node.word.length > 14 ? node.word.substring(0,12)+'…' : node.word;
+    ctx.fillText(label, 128, 22);
+    ctx.fillStyle = '#' + new THREE.Color(color).getHexString();
+    ctx.font = '12px Inter';
+    ctx.fillText(score + '%', 128, 40);
+    const tex = new THREE.CanvasTexture(canvas);
+    const sprMat = new THREE.SpriteMaterial({map: tex, transparent: true, depthTest: false, sizeAttenuation: true});
+    const labelSpr = new THREE.Sprite(sprMat);
+    labelSpr.position.set(0, size + 0.32, 0);
+    labelSpr.scale.set(1.3, 0.3, 1);
+    orbMesh.add(labelSpr);
+
+    // ---- Orbit plane + sinusoidal motion ----
+    const tiltX = (Math.random() - 0.5) * 0.9;
+    const tiltZ = (Math.random() - 0.5) * 0.9;
+    const phase = Math.random() * Math.PI * 2;
+
+    // Track whether tracked
+    trackedWords.set(node.word, true);
+
+    // ---- Trail (ring buffer) ----
+    const trailPositions = new Float32Array(TRAIL_LEN * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+    const trailColors = new Float32Array(TRAIL_LEN * 3);
+    const baseCol = new THREE.Color(color);
+    for (let k=0;k<TRAIL_LEN;k++){
+      const t = 1 - (k / (TRAIL_LEN - 1));
+      trailColors[k*3]   = baseCol.r * t;
+      trailColors[k*3+1] = baseCol.g * t;
+      trailColors[k*3+2] = baseCol.b * t;
+    }
+    trailGeo.setAttribute('color', new THREE.BufferAttribute(trailColors, 3));
+
+    // Thicker trail: use a ribbon by building a Tube with a cached geometry? Too heavy per-frame.
+    // Instead use a thick Line via custom shader? Simpler: use LineBasicMaterial but with more samples
+    // plus an offset copy for perceived width. Also scale visibility by trailWidth.
+    const trailMat = new THREE.LineBasicMaterial({
+      vertexColors: true, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false, linewidth: 1 // WebGL ignores >1
+    });
+    const trailLine = new THREE.Line(trailGeo, trailMat);
+    trailLine.frustumCulled = false;
+    trailLine.renderOrder = 500;
+    orbGroup.add(trailLine);
+
+    // Offset duplicates to create thickness (ribbon effect)
+    const ribbonCount = 3;
+    const trailRibbons = [];
+    for (let r=1; r<ribbonCount; r++){
+      const rp = new Float32Array(TRAIL_LEN * 3);
+      const rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+      rg.setAttribute('color', new THREE.BufferAttribute(trailColors.slice(), 3));
+      const rl = new THREE.Line(rg, trailMat.clone());
+      rl.frustumCulled = false;
+      rl.renderOrder = 500;
+      orbGroup.add(rl);
+      trailRibbons.push({line: rl, positions: rp, offset: r});
+    }
+
+    orbs.push({
+      mesh: orbMesh, label: labelSpr,
+      trail: trailLine, trailRibbons,
+      trailPositions, trailLen: TRAIL_LEN,
+      angle: phase, angularSpeed, radius, tiltX, tiltZ,
+      baseColor: new THREE.Color(color),
+      word: node.word, score: node.score, data: node.data,
+      historyPoints,
+      // continuous-curve object built lazily when in curve mode
+      curveMesh: null, curvePoints: null
+    });
+  });
+
+  // ---- Connections: thick tubes ----
+  const connGroup = new THREE.Group();
+  orbGroup.add(connGroup);
+
+  orbs.forEach((orb) => {
+    const geo = new THREE.CylinderGeometry(0.028, 0.028, 1, 6, 1, true);
+    geo.translate(0, 0.5, 0);
+    const mat = new THREE.MeshBasicMaterial({
+      color: orb.baseColor, transparent: true, opacity: 0.55,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const beam = new THREE.Mesh(geo, mat);
+    beam.userData._isBeam = true;
+    beam.renderOrder = 997;
+    connGroup.add(beam);
+    orb.beam = beam;
+  });
+
+  // Cross beams
+  const crossPairs = [];
+  for (let i=0;i<orbs.length;i++){
+    for (let j=i+1;j<orbs.length;j++){
+      if (Math.abs(orbs[i].radius - orbs[j].radius) < 0.9){
+        crossPairs.push([i, j]);
+      }
+    }
+  }
+  const MAX_CROSS = 16;
+  orbGroup.userData._crossBeams = [];
+  crossPairs.slice(0, MAX_CROSS).forEach(([i, j]) => {
+    const geo = new THREE.CylinderGeometry(0.022, 0.022, 1, 6, 1, true);
+    geo.translate(0, 0.5, 0);
+    const c = orbs[i].baseColor.clone().lerp(orbs[j].baseColor, 0.5);
+    const mat = new THREE.MeshBasicMaterial({
+      color: c, transparent: true, opacity: 0.4,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const beam = new THREE.Mesh(geo, mat);
+    beam.userData._isBeam = true;
+    beam.userData._pair = [i, j];
+    beam.renderOrder = 997;
+    connGroup.add(beam);
+    orbGroup.userData._crossBeams.push(beam);
+  });
+
+  // Orbit guide rings
+  const ringRadii = [...new Set(orbs.map(o=>Math.round(o.radius*10)/10))];
+  ringRadii.forEach(r => {
+    const ringGeo = new THREE.TorusGeometry(r, 0.012, 6, 120);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x6c8cff, transparent: true, opacity: 0.10,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    orbGroup.add(ring);
+  });
+
+  // ---- Per-word 3D history curves (in axis space) ----
+  // Build continuous CatmullRom curves for all tracked words; toggle by trackedWords.
+  orbs.forEach((orb) => {
+    if (!orb.historyPoints || orb.historyPoints.length < 2) return;
+    const curve = new THREE.CatmullRomCurve3(orb.historyPoints, false, 'catmullrom', 0.5);
+    orb.curvePoints = curve;
+    const tubeGeo = new THREE.TubeGeometry(curve, 160, 0.045, 8, false);
+    const tubeMat = new THREE.MeshBasicMaterial({
+      color: orb.baseColor.getHex(), transparent: true, opacity: 0.75,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const tube = new THREE.Mesh(tubeGeo, tubeMat);
+    tube.renderOrder = 600;
+    tube.userData._isHistoryCurve = true;
+    tube.userData._word = orb.word;
+    orb.curveMesh = tube;
+    orbGroup.add(tube);
+  });
+
+  // Add axis anchor dots for each history point (small markers)
+  orbs.forEach((orb) => {
+    if (!orb.historyPoints) return;
+    orb.historyPoints.forEach((p, idx) => {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 10, 10),
+        new THREE.MeshBasicMaterial({color: orb.baseColor.getHex(), transparent:true, opacity:0.9,
+          depthWrite:false})
+      );
+      m.position.copy(p);
+      m.userData._isHistoryMarker = true;
+      m.userData._word = orb.word;
+      m.userData._periodIdx = idx;
+      m.renderOrder = 601;
+      orbGroup.add(m);
+    });
+  });
+
+  // Apply initial mode visibility
+  applyPathMode();
+
+  // Populate toggles UI
+  populateWordToggles();
+
+  const hint = document.getElementById('click-hint');
+  if (hint && orbs.length){
+    hint.style.display = 'block';
+    setTimeout(()=>{ if (hint) hint.style.display='none'; }, 9000);
+  }
+}
+
+/* ---- Toggle panel for tracked words ---- */
+function populateWordToggles(){
+  const list = document.getElementById('wt-list');
+  if (!list) return;
+  list.innerHTML = '';
+  orbs.forEach(o => {
+    const row = document.createElement('label');
+    row.className = 'wt-row';
+    const dot = document.createElement('span');
+    dot.className = 'wt-dot';
+    dot.style.background = '#' + o.baseColor.getHexString();
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = trackedWords.get(o.word) !== false;
+    cb.addEventListener('change', ()=>{
+      trackedWords.set(o.word, cb.checked);
+      applyTrackedVisibility();
+    });
+    const name = document.createElement('span');
+    name.className = 'wt-name';
+    name.textContent = o.word;
+    const score = document.createElement('span');
+    score.className = 'wt-score';
+    score.textContent = o.score + '%';
+    row.appendChild(dot); row.appendChild(cb); row.appendChild(name); row.appendChild(score);
+    list.appendChild(row);
+  });
+}
+
+function applyTrackedVisibility(){
+  if (!orbGroup) return;
+  orbGroup.traverse(o=>{
+    if (o.userData && o.userData._word){
+      const tracked = trackedWords.get(o.userData._word) !== false;
+      if (o.userData._isHistoryCurve || o.userData._isHistoryMarker){
+        o.visible = tracked && (pathMode === 'curve');
+      }
+    }
+  });
+  orbs.forEach(o=>{
+    const tracked = trackedWords.get(o.word) !== false;
+    // trails visible only if tracked and mode === trail
+    const showTrail = tracked && pathMode === 'trail';
+    o.trail.visible = showTrail;
+    o.trailRibbons.forEach(r => r.line.visible = showTrail);
+  });
+}
+
+window.toggleAllWords = function(flag){
+  orbs.forEach(o => trackedWords.set(o.word, flag));
+  populateWordToggles();
+  applyTrackedVisibility();
+};
+
+window.toggleWordPanel = function(){
+  wordTogglesVisible = !wordTogglesVisible;
+  const p = document.getElementById('word-toggles');
+  if (p) p.classList.toggle('visible', wordTogglesVisible);
+  const btn = document.getElementById('btn-toggles');
+  if (btn) btn.classList.toggle('active', wordTogglesVisible);
+};
+
+window.setPathMode = function(mode){
+  pathMode = mode;
+  document.getElementById('btn-curve-mode').classList.toggle('active', mode === 'curve');
+  document.getElementById('btn-trail-mode').classList.toggle('active', mode === 'trail');
+  applyPathMode();
+  updateStatus(mode === 'curve' ? '〰️ Continuous curves mode' : '📈 Trail mode', 'info');
+};
+
+function applyPathMode(){
+  applyTrackedVisibility();
+  // adjust curve tube thickness based on slider
+  const w = trailWidth * 0.008 + 0.02;  // 1 -> 0.028, 10 -> 0.10
+  if (orbGroup){
+    orbGroup.traverse(o=>{
+      if (o.userData && o.userData._isHistoryCurve && o.material){
+        // rebuild material color opacity and radius? we can only scale visually via opacity
+        o.material.opacity = 0.75;
+      }
+    });
+  }
+}
+
+/* ---- Orbit position ---- */
+function orbitPosition(orb, angle){
+  const x = Math.cos(angle) * orb.radius;
+  const z = Math.sin(angle) * orb.radius;
+  const y = 0;
+  const cx = Math.cos(orb.tiltX), sx = Math.sin(orb.tiltX);
+  const cz = Math.cos(orb.tiltZ), sz = Math.sin(orb.tiltZ);
+  let y1 = y * cx - z * sx;
+  let z1 = y * sx + z * cx;
+  let x2 = x * cz - y1 * sz;
+  let y2 = x * sz + y1 * cz;
+  return new THREE.Vector3(x2, y2, z1);
+}
+
+const _tmpA = new THREE.Vector3(), _tmpB = new THREE.Vector3(), _tmpDir = new THREE.Vector3();
+const _tmpUp = new THREE.Vector3(0,1,0), _tmpQuat = new THREE.Quaternion();
+function orientBeam(beam, a, b){
+  _tmpDir.subVectors(b, a);
+  const len = _tmpDir.length();
+  if (len < 0.0001){ beam.visible = false; return; }
+  beam.visible = true;
+  beam.scale.set(1, len, 1);
+  beam.position.copy(a);
+  _tmpQuat.setFromUnitVectors(_tmpUp, _tmpDir.clone().normalize());
+  beam.quaternion.copy(_tmpQuat);
+}
+
+function updateOrbitSystem(dt, time){
+  if (!orbs.length) return;
+
+  const wFactor = trailWidth * 0.008 + 0.02;
+
+  orbs.forEach((orb) => {
+    orb.angle += orb.angularSpeed * dt;
+    const pos = orbitPosition(orb, orb.angle);
+    orb.mesh.position.copy(pos);
+
+    // Update trail
+    const tp = orb.trailPositions;
+    for (let k = orb.trailLen - 1; k > 0; k--){
+      tp[k*3]   = tp[(k-1)*3];
+      tp[k*3+1] = tp[(k-1)*3+1];
+      tp[k*3+2] = tp[(k-1)*3+2];
+    }
+    tp[0] = pos.x; tp[1] = pos.y; tp[2] = pos.z;
+    orb.trail.geometry.attributes.position.needsUpdate = true;
+
+    // Ribbons offset perpendicular to tangent for thickness
+    orb.trailRibbons.forEach(r => {
+      const rp = r.positions;
+      for (let k = orb.trailLen - 1; k > 0; k--){
+        rp[k*3]   = rp[(k-1)*3];
+        rp[k*3+1] = rp[(k-1)*3+1];
+        rp[k*3+2] = rp[(k-1)*3+2];
+      }
+      // offset by a small perpendicular vector based on current tangent
+      const tangent = new THREE.Vector3(-Math.sin(orb.angle), 0, Math.cos(orb.angle)).normalize();
+      const perp = new THREE.Vector3(0, 1, 0).cross(tangent).normalize().multiplyScalar(r.offset * wFactor);
+      rp[0] = pos.x + perp.x; rp[1] = pos.y + perp.y; rp[2] = pos.z + perp.z;
+      r.line.geometry.attributes.position.needsUpdate = true;
+    });
+
+    if (orb.trail.material) orb.trail.material.opacity = 0.75 + 0.2 * Math.sin(time * 3 + orb.angle);
+    orb.trailRibbons.forEach((r,ri)=>{
+      if (r.line.material) r.line.material.opacity = 0.55 + 0.2 * Math.sin(time * 3 + orb.angle + ri);
+    });
+
+    // Beam from origin
+    if (orb.beam){
+      const origin = new THREE.Vector3(0,0,0);
+      orientBeam(orb.beam, origin, pos);
+      if (orb.beam.material) orb.beam.material.opacity = 0.45 + 0.2 * Math.sin(time * 2 + orb.angle);
+    }
+  });
+
+  const crossBeams = orbGroup && orbGroup.userData._crossBeams;
+  if (crossBeams){
+    crossBeams.forEach(beam => {
+      const [i, j] = beam.userData._pair;
+      orientBeam(beam, orbs[i].mesh.position, orbs[j].mesh.position);
+    });
+  }
+
+  if (meaningSphere){
+    meaningSphere.rotation.y += dt * 0.15;
+    meaningSphere.rotation.x += dt * 0.05;
+  }
+  if (meaningGlow){
+    meaningGlow.material.emissiveIntensity = 0.55 + 0.2 * Math.sin(time * 2);
+  }
+  if (meaningWire){
+    meaningWire.rotation.y -= dt * 0.25;
+    meaningWire.rotation.z += dt * 0.12;
+  }
+}
+
+/* ---- SINGLE-WORD EVOLUTION PATH ---- */
+function clearEvolutionPath(){
+  if (pathGroup){
+    sphereScene.remove(pathGroup);
+    pathGroup.traverse(o=>{
+      if (o.geometry) o.geometry.dispose();
+      if (o.material){
+        if (o.material.map) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
+  }
+  pathGroup = null; pathCurve = null; pathMarkers = [];
+  const badge = document.getElementById('path-badge');
+  if (badge) badge.classList.remove('visible');
+}
+
+function buildEvolutionPath(word, anchorPos){
+  if (!sphereScene) return;
+  clearEvolutionPath();
+  const data = getWordEvolution(word);
+  if (!data || !data.periods || data.periods.length < 2){
+    updateStatus(`⚠️ No evolution data to trace for "${word}".`, 'error');
+    return;
+  }
+  const periods = data.periods; const n = periods.length;
+
+  const start = anchorPos.clone();
+  const axis = start.clone().normalize();
+  if (axis.length() < 0.001) axis.set(0, 1, 0);
+
+  const up = new THREE.Vector3(0, 1, 0);
+  let e1 = new THREE.Vector3().crossVectors(axis, up);
+  if (e1.length() < 0.001) e1.set(1, 0, 0);
+  e1.normalize();
+  const e2 = new THREE.Vector3().crossVectors(axis, e1).normalize();
+
+  const totalLength = 3.2, amplitude = 0.55, cycles = 2.2, samples = 160;
+  const pts = [];
+  for (let i=0;i<=samples;i++){
+    const t = i/samples;
+    const along = axis.clone().multiplyScalar(t * totalLength);
+    const amp = amplitude * (1 - 0.35*t);
+    const phase = t * Math.PI * 2 * cycles;
+    const sinOff = e1.clone().multiplyScalar(Math.sin(phase) * amp);
+    const cosOff = e2.clone().multiplyScalar(Math.cos(phase) * amp * 0.6);
+    pts.push(start.clone().add(along).add(sinOff).add(cosOff));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+  pathCurve = curve;
+  const waypointPts = periods.map((_, i) => curve.getPoint(i/(n-1)));
+
+  const coreRadius = 0.04 + (trailWidth * 0.008);
+  const glowRadius = coreRadius * 2.5;
+
+  const tubeGeo = new THREE.TubeGeometry(curve, 240, coreRadius, 12, false);
+  const tubeMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff, transparent: true, opacity: 1.0,
+    depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const coreTube = new THREE.Mesh(tubeGeo, tubeMat);
+  coreTube.renderOrder = 999;
+  coreTube.userData._t0 = performance.now();
+  tubeGeo.setDrawRange(0, 0);
+  tubeGeo.userData.maxIndex = tubeGeo.index.count;
+
+  const glowGeo = new THREE.TubeGeometry(curve, 240, glowRadius, 12, false);
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0x6c8cff, transparent: true, opacity: 0.35,
+    depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const glowTube = new THREE.Mesh(glowGeo, glowMat);
+  glowTube.renderOrder = 998;
+  glowTube.userData._t0 = performance.now();
+  glowGeo.setDrawRange(0, 0);
+  glowGeo.userData.maxIndex = glowGeo.index.count;
+
+  pathGroup = new THREE.Group();
+  pathGroup.add(glowTube);
+  pathGroup.add(coreTube);
+
+  const markerGroup = new THREE.Group();
+  pathMarkers = [];
+  for (let i=0;i<n;i++){
+    const p = waypointPts[i];
+    const score = periods[i].score;
+    const color = score >= 70 ? 0x34d399 : score >= 40 ? 0xfbbf24 : 0xf87171;
+
+    const mGeo = new THREE.SphereGeometry(0.13, 16, 16);
+    const mMat = new THREE.MeshBasicMaterial({color, transparent:true, opacity:1, depthTest:false, depthWrite:false});
+    const m = new THREE.Mesh(mGeo, mMat);
+    m.position.copy(p); m.renderOrder = 1000;
+    m.userData = { periodIndex:i, period:periods[i], word };
+    pathMarkers.push(m); markerGroup.add(m);
+
+    const hGeo = new THREE.SphereGeometry(0.24, 16, 16);
+    const hMat = new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.25, depthTest:false, depthWrite:false, blending:THREE.AdditiveBlending});
+    const h = new THREE.Mesh(hGeo, hMat);
+    h.position.copy(p); h.renderOrder = 999; markerGroup.add(h);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 320; canvas.height = 80;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(10,14,23,0.9)';
+    const rx=8,ry=8,rw=304,rh=64,rad=12;
+    ctx.beginPath();
+    ctx.moveTo(rx+rad,ry); ctx.lineTo(rx+rw-rad,ry);
+    ctx.quadraticCurveTo(rx+rw,ry,rx+rw,ry+rad);
+    ctx.lineTo(rx+rw,ry+rh-rad);
+    ctx.quadraticCurveTo(rx+rw,ry+rh,rx+rw-rad,ry+rh);
+    ctx.lineTo(rx+rad,ry+rh);
+    ctx.quadraticCurveTo(rx,ry+rh,rx,ry+rh-rad);
+    ctx.lineTo(rx,ry+rad);
+    ctx.quadraticCurveTo(rx,ry,rx+rad,ry);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = 'bold 20px Inter';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(`${periods[i].year} · ${periods[i].era.substring(0,16)}`, 160, 26);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '14px Inter';
+    ctx.fillText(`${periods[i].score}% · ${periods[i].domain}`, 160, 50);
+    const tex = new THREE.CanvasTexture(canvas);
+    const sprMat = new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false, depthWrite:false, sizeAttenuation:true});
+    const spr = new THREE.Sprite(sprMat);
+    spr.position.copy(p).add(new THREE.Vector3(0, 0.45, 0));
+    spr.scale.set(2.0, 0.5, 1); spr.renderOrder = 1001;
+    spr.userData = { periodIndex:i, period:periods[i], word, isLabel:true };
+    markerGroup.add(spr); pathMarkers.push(spr);
+  }
+  pathGroup.add(markerGroup);
+  sphereScene.add(pathGroup);
+
+  const badge = document.getElementById('path-badge');
+  const title = document.getElementById('path-title');
+  const desc  = document.getElementById('path-desc');
+  if (badge && title && desc){
+    title.textContent = 'Evolution path · ' + word;
+    const first = periods[0], last = periods[n-1];
+    desc.innerHTML = `${first.year} ${first.era} → ${last.year} ${last.era}<br>
+      <span style="color:var(--text-muted)">Click waypoints on the curve for details</span>`;
+    badge.classList.add('visible');
+  }
+  updateStatus(`🌀 Tracing "${word}" along a sinusoidal path.`, 'info');
+}
+
+function showPathMarkerInfo(userData){
+  const { period, word } = userData;
+  const badge = document.getElementById('path-badge');
+  if (!badge) return;
+  document.getElementById('path-title').textContent = `${word} · ${period.year} ${period.era}`;
+  document.getElementById('path-desc').innerHTML =
+    `<div style="margin-bottom:4px">${period.meaning}</div>` +
+    `<div style="color:var(--text-muted)">📡 ${period.medium} · 📊 ${Math.round((period.frequency||0.5)*100)}% · 🎯 ${period.domain||'General'}</div>` +
+    (period.context ? `<div style="margin-top:4px;font-style:italic;color:var(--text-secondary)">📖 ${period.context}</div>` : '');
+  badge.classList.add('visible');
+  updateStatus(`📌 ${period.year} ${period.era} — ${period.meaning}`, 'info');
+}
+
+window.hideEvolutionPath = function(){
+  clearEvolutionPath();
+  updateStatus('🫥 Evolution path hidden.', 'idle');
+};
+
+function selectWordAndTrace(word, pos){
+  buildEvolutionPath(word, pos.clone());
+  updateStatus(`🌀 Evolution path drawn for "${word}".`, 'success');
+}
+
+/* ---- MAIN LOOP ---- */
+let _lastTime = performance.now();
+function animateSphere(){
+  if (!sphereRenderer || !sphereScene || !sphereCamera) return;
+  requestAnimationFrame(animateSphere);
+
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - _lastTime) / 1000);
+  _lastTime = now;
+  const time = now * 0.001;
+
+  if (sphereControls) sphereControls.update();
+
+  updateOrbitSystem(dt, time);
+
+  if (pathGroup){
+    let tubes = [];
+    pathGroup.traverse(o=>{ if (o.isMesh && o.geometry && o.geometry.type === 'TubeGeometry') tubes.push(o); });
+    tubes.forEach((tube, idx)=>{
+      const geo = tube.geometry;
+      const max = geo.userData.maxIndex || geo.index.count;
+      const t0 = tube.userData._t0 || performance.now();
+      const elapsed = performance.now() - t0;
+      const duration = 700;
+      const progress = Math.min(1, elapsed / duration);
+      const count = Math.floor(max * progress);
+      geo.setDrawRange(0, count);
+      if (idx === 1) tube.material.opacity = 0.85 + 0.15 * Math.sin(time * 3);
+      else tube.material.opacity = 0.28 + 0.12 * Math.sin(time * 2);
+    });
+    pathMarkers.forEach((m, i)=>{
+      if (m.isSprite) return;
+      const s = 1 + 0.18 * Math.sin(time * 3 + i);
+      m.scale.set(s, s, s);
+    });
+  }
+
+  sphereRenderer.render(sphereScene, sphereCamera);
+}
+
+function updateSphereInfo(){
+  const count = currentWords.length;
+  const avgScore = count>0 ? Math.round(currentWords.reduce((s,w)=>s+w.score,0)/count) : 0;
+  const countEl = document.getElementById('sphere-word-count');
+  const scoreEl = document.getElementById('sphere-avg-score');
+  if (countEl) countEl.textContent = count + ' words';
+  if (scoreEl) scoreEl.textContent = 'Avg: ' + (avgScore || '--') + '%';
+}
+
+/* ============================================================
+   6. SPHERE CONTROLS
+   ============================================================ */
+window.resetSphereView = function(){
+  if (sphereControls){
+    sphereControls.target.set(0,0,0);
+    sphereCamera.position.set(9, 7, 13);
+    sphereControls.update();
+  }
+  clearEvolutionPath();
+};
+window.toggleAutoRotate = function(){
+  if (sphereControls){
+    autoRotate = !autoRotate;
+    sphereControls.autoRotate = autoRotate;
+    const btn = document.querySelector('.sphere-controls .btn-sm:nth-child(2)');
+    if (btn) btn.textContent = autoRotate ? '⏸️ Auto-Rotate' : '▶️ Auto-Rotate';
+  }
+};
+window.zoomSphereIn = function(){
+  if (sphereCamera){
+    const dir = new THREE.Vector3();
+    sphereCamera.getWorldDirection(dir);
+    sphereCamera.position.add(dir.multiplyScalar(0.6));
+    sphereControls.update();
+  }
+};
+window.zoomSphereOut = function(){
+  if (sphereCamera){
+    const dir = new THREE.Vector3();
+    sphereCamera.getWorldDirection(dir);
+    sphereCamera.position.sub(dir.multiplyScalar(0.6));
+    sphereControls.update();
+  }
+};
+
+/* ============================================================
+   7. TEXT ANALYSIS
+   ============================================================ */
+async function analyzeText(){
+  const threshold = parseInt(document.getElementById('threshold').value,10);
+  const thresholdVal = document.getElementById('threshold-val');
+  if (thresholdVal) thresholdVal.textContent = threshold + '%';
+
+  const textInput = document.getElementById('text-input');
+  const textOutput = document.getElementById('text-output');
+  const status = document.getElementById('api-status');
+  if (!textInput || !textOutput || !status) return;
+
+  const text = textInput.value.trim();
+  if (!text){
+    textOutput.innerHTML = '⏳ Please enter some text above.';
+    updateStatus('⚠️ No text to analyze.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('analyze-btn');
+  if (btn){ btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Processing...'; }
+  updateStatus('⏳ Building 3-axis space + orbiting orbs...', 'info');
+
+  try {
+    const result = defossilizeSentence(text, threshold);
+
+    const comparisonHTML = `
+      <div class="comparison-view">
+        <div class="original"><span class="label">📄 Original</span>${text}</div>
+        <div class="corrected"><span class="label">📝 Corrected</span>${result.corrected}</div>
+        <div class="defossilized-text"><span class="label">🪨 Defossilized</span>${result.defossilized}</div>
+      </div>
+      ${result.substitutions.length ? `<div style="margin-top:10px;font-size:.8rem;color:var(--text-muted)">
+        🔄 ${result.substitutions.length} substitution(s) ·
+        ${result.substitutions.map(s=>`<span style="color:var(--accent-primary)">${s.from}</span> → ${s.to}`).slice(0,3).join(' · ')}
+      </div>` : ''}
+    `;
+    textOutput.innerHTML = comparisonHTML;
+
+    const allWords = text.split(/\s+/).filter(w=>w.length>2);
+    const uniqueWords = [...new Set(allWords.map(w=>w.toLowerCase().replace(/[^a-z]/g,'')))];
+    const meaningfulWords = uniqueWords.filter(w=>w.length>2 && w.length<20);
+
+    if (!sphereInitialized){ initSphere(); await new Promise(r=>setTimeout(r,300)); }
+    const topWords = meaningfulWords.slice(0, 24);
+    buildOrbitSystem(topWords, threshold);
+
+    updateStatus(`✅ 3-axis space live · ${topWords.length} words · sentence fossilization ${result.sentenceScore}% · toggle words & switch curve/trail.`, 'success');
+  } catch (err){
+    console.error('Analysis error:', err);
+    textOutput.innerHTML = `<div style="color:var(--fossil-high);padding:20px;text-align:center;">
+      ⚠️ ${err.message || 'An error occurred'}</div>`;
+    updateStatus(`❌ Error: ${err.message}`, 'error');
+  } finally {
+    if (btn){ btn.disabled = false; btn.innerHTML = '🔍 Defossilize Text'; }
+  }
+}
+
+/* ============================================================
+   8. WORD EVOLUTION VIEW
+   ============================================================ */
+async function renderWordEvolution(word){
+  const resultDiv = document.getElementById('word-result');
+  if (!resultDiv) return;
+  resultDiv.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted)">⏳ Fetching word data...</div>';
+  updateStatus(`⏳ Fetching data for "${word}"...`, 'info');
+
+  try {
+    const data = getWordEvolution(word);
+    if (!data){
+      resultDiv.innerHTML = `<div class="word-detail"><h4>🔍 ${word}</h4>
+        <div style="color:var(--fossil-high);padding:20px">No evolution data found for this word.</div>
+        <div style="color:var(--text-muted);font-size:.85rem;padding:8px 16px">
+          Available words: ${Object.keys(WORD_EVOLUTION).join(', ')}</div></div>`;
+      updateStatus(`❌ No data for "${word}"`, 'error');
+      return;
+    }
+
+    const currentScore = data.current_score ?? data.periods[data.periods.length-1].score;
+    const scoreColor = currentScore>=70 ? 'var(--fossil-low)' : currentScore>=40 ? 'var(--fossil-med)' : 'var(--fossil-high)';
+
+    let timelineHTML = '<div class="timeline-container"><div class="timeline">';
+    data.periods.forEach((p,i)=>{
+      const pc = p.score>=70 ? 'var(--fossil-low)' : p.score>=40 ? 'var(--fossil-med)' : 'var(--fossil-high)';
+      timelineHTML += `
+        <div class="timeline-item ${i===0?'active':''}" data-index="${i}" onclick="window.showPeriodDetail(${i})">
+          <div class="marker" style="background:${pc}"></div>
+          <div class="content">
+            <span class="year">${p.year}</span>
+            <span class="era">${p.era}</span>
+            <div class="meaning">${p.meaning.substring(0,30)}${p.meaning.length>30?'…':''}</div>
+            <span class="medium">📡 ${p.medium}</span>
+            <span class="score-indicator" style="color:${pc}">${p.score}%</span>
+            <span class="frequency">📊 ${Math.round((p.frequency||0.5)*100)}% freq</span>
+          </div>
+        </div>`;
+    });
+    timelineHTML += '</div></div>';
+
+    let domainHTML = '';
+    if (data.domains){
+      const sorted = Object.entries(data.domains).sort((a,b)=>b[1]-a[1]);
+      domainHTML = `<div style="margin:12px 0"><strong style="color:var(--accent-primary);font-size:.85rem">🎯 Domain Weight</strong>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px">`;
+      for (const [d,w] of sorted){
+        const pct = Math.round(w*100);
+        const c = pct>60 ? 'var(--fossil-low)' : pct>30 ? 'var(--fossil-med)' : 'var(--fossil-high)';
+        domainHTML += `<div style="background:var(--bg-card);border-radius:var(--radius-sm);padding:10px 14px;border:1px solid var(--border-color)">
+          <span style="font-size:.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px">${d}</span>
+          <div style="height:6px;background:var(--bg-input);border-radius:4px;overflow:hidden">
+            <div style="width:${pct}%;height:100%;border-radius:4px;background:${c};transition:width .6s ease"></div></div>
+          <div style="font-size:.65rem;color:var(--text-muted);margin-top:4px;display:flex;justify-content:space-between">
+            <span>${pct}%</span><span>${'●'.repeat(Math.max(1,Math.round(pct/10)))}</span></div></div>`;
+      }
+      domainHTML += '</div></div>';
+    }
+
+    resultDiv.innerHTML = `
+      <div class="word-detail">
+        <h4>📜 ${word}</h4>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+          <div class="score-display" style="background:${scoreColor}22;color:${scoreColor}">Current Fossilization: ${currentScore}%</div>
+          <div style="background:var(--bg-card);padding:4px 16px;border-radius:100px;font-size:.85rem;color:var(--text-secondary)">
+            ${data.origin||'Unknown'} · ${data.etymology||''}</div>
+        </div>
+        <div style="margin:8px 0"><strong>Physical Root:</strong>
+          <div style="background:var(--bg-card);padding:8px 14px;border-radius:6px;display:inline-block;font-weight:500">
+            ${data.physical_root||data.periods[0].meaning}</div></div>
+        <div style="margin:8px 0"><strong>Defossilized Meaning:</strong>
+          <div style="background:rgba(52,211,153,.1);color:var(--fossil-low);padding:8px 14px;border-radius:6px;display:inline-block;font-weight:500">
+            ${data.defossilized_meaning||data.periods[0].meaning}</div></div>
+        ${data.sentence_template ? `<div style="margin:8px 0"><strong>Sentence Rewrite Template:</strong>
+          <div style="background:rgba(108,140,255,.08);color:var(--accent-primary);padding:8px 14px;border-radius:6px;display:inline-block;font-family:monospace;font-size:.85rem">
+            ${data.sentence_template}</div></div>` : ''}
+        ${domainHTML}
+        <div style="margin-top:16px"><strong style="color:var(--fossil-med)">🔄 Evolution Timeline</strong>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px">Click any period for detailed context</div>
+          ${timelineHTML}</div>
+        <div style="margin-top:12px;font-size:.85rem;color:var(--text-muted)">
+          ${currentScore>=70 ? '✅ This word retains strong physical meaning.' :
+            currentScore>=40 ? '⚠️ This word has moderate abstraction.' :
+            '🔮 This word is highly fossilized and abstract.'}
+        </div>
+      </div>`;
+
+    window._currentWordData = {periods:data.periods, word};
+    window._currentWord = word;
+    updateStatus(`✅ Evolution timeline for "${word}" (Score: ${currentScore}%)`, 'success');
+  } catch (err){
+    resultDiv.innerHTML = `<div class="word-detail"><h4>🔍 ${word}</h4>
+      <div style="color:var(--fossil-high);padding:20px">❌ Error: ${err.message}</div></div>`;
+    updateStatus(`❌ Error fetching "${word}": ${err.message}`, 'error');
+  }
+}
+
+window.showPeriodDetail = function(index){
+  const data = window._currentWordData;
+  if (!data || !data.periods || !data.periods[index]) return;
+  const p = data.periods[index];
+  const sc = p.score>=70 ? 'var(--fossil-low)' : p.score>=40 ? 'var(--fossil-med)' : 'var(--fossil-high)';
+
+  let detailDiv = document.querySelector('.period-detail');
+  if (!detailDiv){
+    detailDiv = document.createElement('div');
+    detailDiv.className = 'period-detail';
+    const container = document.querySelector('.word-detail');
+    if (container) container.appendChild(detailDiv);
+  }
+  detailDiv.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+      <div><span style="font-size:1.1rem;font-weight:700;color:var(--accent-primary)">${p.year}</span>
+        <span style="font-size:.9rem;color:var(--text-secondary);margin-left:8px">${p.era}</span></div>
+      <span style="font-size:.8rem;font-weight:600;padding:2px 12px;border-radius:100px;background:${sc}22;color:${sc}">${p.score}%</span>
+    </div>
+    <div style="font-size:1rem;color:var(--text-primary);margin:8px 0;line-height:1.6">${p.meaning}</div>
+    <div style="font-size:.85rem;color:var(--text-secondary);font-style:italic;margin:8px 0;padding:8px 12px;background:var(--bg-card);border-radius:6px;border-left:3px solid var(--fossil-med)">
+      📖 ${p.context||'Historical usage context'}</div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:.75rem;color:var(--text-muted)">
+      <span style="background:var(--bg-card);padding:2px 10px;border-radius:100px">📡 ${p.medium}</span>
+      <span style="background:var(--bg-card);padding:2px 10px;border-radius:100px">📊 ${Math.round((p.frequency||0.5)*100)}% frequency</span>
+      <span style="background:var(--bg-card);padding:2px 10px;border-radius:100px">🎯 ${p.domain||'General'}</span>
+    </div>`;
+  detailDiv.style.display = 'block';
+  detailDiv.scrollIntoView({behavior:'smooth', block:'nearest'});
+  document.querySelectorAll('.timeline-item').forEach((el,i)=>el.classList.toggle('active', i===index));
+  updateStatus(`📌 ${p.year} ${p.era} — ${p.meaning.substring(0,40)}...`, 'info');
+};
+
+/* ============================================================
+   9. UTILITIES + INIT
+   ============================================================ */
+function updateStatus(message, type='idle'){
+  const status = document.getElementById('api-status');
+  if (!status) return;
+  status.className = `api-status ${type}`;
+  status.innerHTML = `<span class="status-dot"></span><span>${message}</span>`;
+}
+
+function switchMode(mode){
+  document.querySelectorAll('.panel').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
+  const map = {text:'text-panel', word:'word-panel', about:'about-panel'};
+  const panel = document.getElementById(map[mode]);
+  if (panel) panel.style.display = 'block';
+  const nav = document.querySelector(`[data-mode="${mode}"]`);
+  if (nav) nav.classList.add('active');
+
+  const controls = document.getElementById('text-mode-controls');
+  const output = document.getElementById('text-output');
+  const container = document.querySelector('.sphere-container');
+  if (mode === 'text'){
+    if (controls) controls.style.display = 'flex';
+    if (output) output.style.display = 'block';
+    if (container) container.style.display = 'block';
+  } else {
+    if (controls) controls.style.display = 'none';
+    if (output) output.style.display = 'none';
+    if (container) container.style.display = 'none';
+  }
+  if (mode === 'word'){
+    const wc = document.getElementById('word-mode-controls');
+    if (wc) wc.style.display = 'flex';
+  } else {
+    const wc = document.getElementById('word-mode-controls');
+    if (wc) wc.style.display = 'none';
+  }
+  if (mode !== 'text') clearEvolutionPath();
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.querySelectorAll('.nav-item').forEach(btn=>{
+    btn.addEventListener('click', ()=>switchMode(btn.dataset.mode));
+  });
+
+  const analyzeBtn = document.getElementById('analyze-btn');
+  const clearBtn = document.getElementById('clear-btn');
+  const textInput = document.getElementById('text-input');
+  const thresholdSlider = document.getElementById('threshold');
+  const trailSlider = document.getElementById('trail-width');
+
+  if (analyzeBtn) analyzeBtn.addEventListener('click', analyzeText);
+  if (clearBtn){
+    clearBtn.addEventListener('click', ()=>{
+      if (textInput) textInput.value = '';
+      const output = document.getElementById('text-output');
+      if (output) output.innerHTML = 'Cleared. Enter new text.';
+      if (sphereInitialized){ clearOrbitSystem(); updateMeaningSphereFromScore(50); }
+      updateStatus('📡 Cleared. Ready for new input.', 'idle');
+    });
+  }
+
+  const searchBtn = document.getElementById('search-btn');
+  const wordSearch = document.getElementById('word-search');
+  if (searchBtn){
+    searchBtn.addEventListener('click', ()=>{
+      const w = wordSearch ? wordSearch.value.trim() : '';
+      if (w) renderWordEvolution(w);
+      else updateStatus('⚠️ Please enter a word.', 'error');
+    });
+  }
+  if (wordSearch){
+    wordSearch.addEventListener('keypress', e=>{
+      if (e.key === 'Enter'){ const b = document.getElementById('search-btn'); if (b) b.click(); }
+    });
+  }
+  if (thresholdSlider){
+    thresholdSlider.addEventListener('input', ()=>{
+      const v = document.getElementById('threshold-val');
+      if (v) v.textContent = thresholdSlider.value + '%';
+    });
+  }
+  if (trailSlider){
+    trailSlider.addEventListener('input', ()=>{
+      trailWidth = parseInt(trailSlider.value, 10);
+      const v = document.getElementById('trail-width-val');
+      if (v) v.textContent = trailWidth;
+      applyPathMode();
+    });
+  }
+
+  document.addEventListener('keydown', e=>{
+    if ((e.ctrlKey||e.metaKey) && e.key === 't'){ e.preventDefault(); switchMode('text'); }
+    if ((e.ctrlKey||e.metaKey) && e.key === 'w'){ e.preventDefault(); switchMode('word'); }
+    if ((e.ctrlKey||e.metaKey) && e.key === 'i'){ e.preventDefault(); switchMode('about'); }
+    if (e.key === 'Escape') clearEvolutionPath();
+  });
+
+  setTimeout(()=>{
+    if (typeof THREE !== 'undefined') initSphere();
+    else {
+      setTimeout(()=>{
+        if (typeof THREE !== 'undefined') initSphere();
+        else {
+          const c = document.getElementById('sphere-canvas-wrapper');
+          if (c) c.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);flex-direction:column;gap:12px;padding:20px;text-align:center">
+            <div style="font-size:3rem">🌐</div><div>3D Sphere requires WebGL support</div>
+            <div style="font-size:.8rem">Please use a modern browser with WebGL enabled</div></div>`;
+        }
+      }, 2000);
+    }
+  }, 500);
+
+  const defaultText = "The computer calculates the corporate budget for the anvil project. Technology and digital science are shaping our modern world.";
+  if (textInput) textInput.value = defaultText;
+  setTimeout(analyzeText, 900);
+
+  // Initialize word toggle panel visibility
+  const wtp = document.getElementById('word-toggles');
+  if (wtp) wtp.classList.add('visible');
+  const tbtn = document.getElementById('btn-toggles');
+  if (tbtn) tbtn.classList.add('active');
+
+  window.analyzeText = analyzeText;
+  window.renderWordEvolution = renderWordEvolution;
+  window.buildOrbitSystem = buildOrbitSystem;
+  window.initSphere = initSphere;
+  window.clearOrbitSystem = clearOrbitSystem;
+  window.defossilizeSentence = defossilizeSentence;
+  window.getWordEvolution = getWordEvolution;
+  window.updateMeaningSphereFromScore = updateMeaningSphereFromScore;
+})();
+})();
+</script>
+</body>
+</html>
