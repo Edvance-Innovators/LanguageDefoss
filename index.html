@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Language Defossilization Engine v18.0</title>
+<title>Language Defossilization Engine v18.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -284,7 +284,7 @@ textarea::placeholder{color:var(--text-muted)}
 <body>
 <div class="container">
   <header>
-    <div class="header-badge"><span class="dot"></span>v18.0 · Live Speech · Real-time Defossilization Sphere · Local Cache</div>
+    <div class="header-badge"><span class="dot"></span>v18.1 · Live Speech (fixed) · Real-time Defossilization Sphere · Local Cache</div>
     <h1>Language Defossilization</h1>
     <p class="subtitle"><span class="highlight">Speak and watch sentences defossilize live</span> — with a rolling
       average score and a <span class="highlight">local cache</span> for speed</p>
@@ -297,7 +297,6 @@ textarea::placeholder{color:var(--text-muted)}
     <button class="nav-item" data-mode="about"><span class="icon">ℹ️</span> About <span class="shortcut">⌘I</span></button>
   </nav>
 
-  <!-- ========== TEXT ANALYSIS PANEL ========== -->
   <div class="panel" id="text-panel">
     <div class="panel-header"><span class="icon">🧬</span><h3>Defossilized Translation</h3>
       <span class="badge">3-axis space · tracks off by default</span></div>
@@ -379,7 +378,6 @@ textarea::placeholder{color:var(--text-muted)}
       <span>📡 Ready. Enter text to analyze.</span></div>
   </div>
 
-  <!-- ========== WORD EVOLUTION PANEL ========== -->
   <div class="panel" id="word-panel" style="display:none;">
     <div class="panel-header"><span class="icon">📜</span><h3>Word Evolution Timeline</h3>
       <span class="badge">sentence words + lookup</span></div>
@@ -397,7 +395,6 @@ textarea::placeholder{color:var(--text-muted)}
     </div>
   </div>
 
-  <!-- ========== LIVE SPEECH PANEL ========== -->
   <div class="panel" id="speech-panel" style="display:none;">
     <div class="panel-header">
       <span class="icon">🎙️</span>
@@ -452,25 +449,23 @@ textarea::placeholder{color:var(--text-muted)}
       <span>📡 Speech API idle. Press Start Listening.</span></div>
   </div>
 
-  <!-- ========== ABOUT PANEL ========== -->
   <div class="panel" id="about-panel" style="display:none;">
-    <div class="panel-header"><span class="icon">ℹ️</span><h3>About This Engine</h3><span class="badge">v18.0</span></div>
+    <div class="panel-header"><span class="icon">ℹ️</span><h3>About This Engine</h3><span class="badge">v18.1</span></div>
     <div style="color:var(--text-secondary);line-height:1.8;font-size:.95rem">
-      <p><strong>Language Defossilization Engine v18.0</strong> — 3-axis 3D space where each word orb
+      <p><strong>Language Defossilization Engine v18.1</strong> — 3-axis 3D space where each word orb
       orbits the sentence-meaning sphere, plus a <em>Live Speech</em> mode that listens to you via the
       Web Speech API and defossilizes each sentence in real time.</p><br>
-      <p><strong>What's new in v18:</strong></p>
+      <p><strong>What's new in v18.1:</strong></p>
       <ul style="padding-left:20px;margin:8px 0">
-        <li>🎙️ <strong>Live Speech mode:</strong> uses <code>SpeechRecognition</code> (or
-            <code>webkitSpeechRecognition</code>) to transcribe in real time. Sentences are split at
-            punctuation, defossilized, and shown in a transcript with per-sentence scores.</li>
-        <li>🧠 <strong>Live sentence sphere:</strong> a dedicated 3D meaning sphere in the Speech panel
-            updates its color/pulse from the rolling average of sentence scores.</li>
-        <li>📊 <strong>Rolling stats:</strong> sentence count, rolling average score (meter), word count,
-            and cache-hit count.</li>
-        <li>⚡ <strong>Local cache:</strong> defossilization results and word lookups are persisted in
-            <code>localStorage</code> (key <code>lde_cache_v18</code>), so repeated words/sentences are
-            served instantly without recomputation.</li>
+        <li>🎙️ <strong>Fixed Live Speech:</strong> explicit microphone permission probe, secure-context
+            detection, double-start guard, 5-second start watchdog, per-error-code messaging, and
+            automatic restart on recoverable errors.</li>
+        <li>🧠 <strong>Live sentence sphere:</strong> dedicated 3D meaning sphere updates from the
+            rolling average of sentence scores.</li>
+        <li>📊 <strong>Rolling stats:</strong> sentence count, rolling average score, word count,
+            cache-hit count.</li>
+        <li>⚡ <strong>Local cache:</strong> defossilization results and word lookups persisted in
+            <code>localStorage</code> (key <code>lde_cache_v18</code>).</li>
       </ul>
       <p style="color:var(--text-muted);font-size:.85rem">Built with ❤️ using Three.js r128 + Web Speech API.</p>
     </div>
@@ -637,12 +632,12 @@ const WORD_EVOLUTION = {
 };
 
 /* ============================================================
-   2. LOCAL CACHE (localStorage) — speeds up speech mode
+   2. LOCAL CACHE (localStorage)
    ============================================================ */
 const CACHE_KEY = 'lde_cache_v18';
 const cacheState = {
-  words: {},          // lowercased word -> {score, physical_root, defossilized_meaning, sentence_template, etymology, origin, cachedAt}
-  sentences: {},      // lowercased sentence -> {defossilized, corrected, sentenceScore, substitutionsCount, cachedAt}
+  words: {},
+  sentences: {},
   stats: { hits: 0, misses: 0 }
 };
 
@@ -654,7 +649,6 @@ function loadCache(){
       if (parsed && typeof parsed === 'object'){
         cacheState.words = parsed.words || {};
         cacheState.sentences = parsed.sentences || {};
-        // don't restore stats — fresh per session
       }
     }
   } catch(e){
@@ -663,7 +657,6 @@ function loadCache(){
 }
 function saveCache(){
   try {
-    // Keep cache bounded
     const wordKeys = Object.keys(cacheState.words);
     if (wordKeys.length > 500){
       wordKeys.sort((a,b)=> (cacheState.words[a].cachedAt||0) - (cacheState.words[b].cachedAt||0));
@@ -678,13 +671,11 @@ function saveCache(){
       words: cacheState.words,
       sentences: cacheState.sentences
     }));
-  } catch(e){
-    // localStorage may be full or unavailable — fail silently
-  }
+  } catch(e){}
 }
 
 /* ============================================================
-   3. MORPHOLOGY ENGINE (cached + localStorage-backed)
+   3. MORPHOLOGY ENGINE
    ============================================================ */
 const EvolutionCache = new Map();
 function getWordEvolution(word){
@@ -692,33 +683,17 @@ function getWordEvolution(word){
   if (!lower) return null;
   if (EvolutionCache.has(lower)) return EvolutionCache.get(lower);
 
-  // Check localStorage word cache first
   if (cacheState.words[lower]){
     cacheState.stats.hits++;
-    // Only cache derived metadata; full evolution data comes from WORD_EVOLUTION
-    const cached = cacheState.words[lower];
-    let result = null;
-    if (WORD_EVOLUTION[lower]) result = WORD_EVOLUTION[lower];
-    if (!result){
-      // fuzzy
-      result = fuzzyLookup(lower);
-    }
-    if (result){
-      // merge cached physical_root etc. (but authoritative source is WORD_EVOLUTION)
-    }
+    let result = WORD_EVOLUTION[lower] || fuzzyLookup(lower);
     EvolutionCache.set(lower, result || null);
     return result || null;
   }
 
   cacheState.stats.misses++;
-  let result = null;
-  if (WORD_EVOLUTION[lower]) result = WORD_EVOLUTION[lower];
-  if (!result){
-    result = fuzzyLookup(lower);
-  }
+  let result = WORD_EVOLUTION[lower] || fuzzyLookup(lower);
   EvolutionCache.set(lower, result || null);
 
-  // Store in localStorage cache
   if (result){
     cacheState.words[lower] = {
       score: result.current_score,
@@ -803,12 +778,10 @@ function analyzeSentence(text){
 }
 
 function defossilizeSentence(text, threshold, useCache){
-  // Check localStorage sentence cache
   const key = String(text||'').toLowerCase().trim();
   if (useCache !== false && key && cacheState.sentences[key]){
     cacheState.stats.hits++;
     const c = cacheState.sentences[key];
-    // Rebuild minimal result
     return {
       defossilized: c.defossilized,
       corrected: c.corrected,
@@ -923,7 +896,6 @@ function defossilizeSentence(text, threshold, useCache){
     ? Math.round(wordScoresArr.reduce((a,b)=>a+b,0)/wordScoresArr.length)
     : 50;
 
-  // Store in localStorage sentence cache
   if (key){
     cacheState.sentences[key] = {
       defossilized,
@@ -1126,10 +1098,9 @@ function initSphere(){
     const threshold = parseInt(document.getElementById('threshold').value,10);
     buildOrbitSystem(currentWords.map(w=>w.word), threshold);
   }
-  console.log('3D Sentence Sphere v18 initialized');
+  console.log('3D Sentence Sphere v18.1 initialized');
 }
 
-/* ---- 3 AXES ---- */
 function buildAxes(){
   if (!sphereScene) return;
   if (axesGroup){ sphereScene.remove(axesGroup); axesGroup = null; }
@@ -1224,7 +1195,6 @@ window.toggleAxes = function(){
   updateStatus(axesVisible ? '📐 Axes shown' : '📐 Axes hidden', 'info');
 };
 
-/* ---- MEANING SPHERE ---- */
 function buildMeaningSphere(){
   if (!sphereScene) return;
   if (meaningSphere){ sphereScene.remove(meaningSphere); meaningSphere = null; }
@@ -1277,7 +1247,6 @@ function updateMeaningSphereFromScore(score){
   if (wrap) wrap.classList.add('visible');
 }
 
-/* ---- ORBIT SYSTEM ---- */
 function clearOrbitSystem(){
   clearEvolutionPath();
   if (orbGroup){
@@ -1772,7 +1741,6 @@ function updateOrbitSystem(dt, time){
   }
 }
 
-/* ---- SINGLE-WORD EVOLUTION PATH ---- */
 function clearEvolutionPath(){
   if (pathGroup){
     sphereScene.remove(pathGroup);
@@ -2244,20 +2212,62 @@ window.showPeriodDetail = function(index){
 };
 
 /* ============================================================
-   10. LIVE SPEECH MODE
+   10. LIVE SPEECH MODE (fixed start/stop)
    ============================================================ */
 let speechRecognition = null;
 let speechListening = false;
+let speechStarting = false;
 let speechInterimBuffer = '';
 let speechFinalBuffer = '';
-let speechSentences = [];      // {text, defossilized, score}
+let speechSentences = [];
 let speechTotalWords = 0;
+let speechLastError = null;
+let speechRestartTimer = null;
 
 let liveSphereScene = null, liveSphereCamera = null, liveSphereRenderer = null;
 let liveSphereGroup = null;
 let liveCoreMesh = null, liveWireMesh = null;
-let liveSentOrbs = [];         // per-sentence orb
+let liveSentOrbs = [];
 let liveSphereInitialized = false;
+
+function getSpeechRecognitionCtor(){
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+function speechEnvironmentCheck(){
+  const issues = [];
+  if (!getSpeechRecognitionCtor()) issues.push('SpeechRecognition API not available (use Chrome or Edge).');
+  const isSecure = window.isSecureContext === true ||
+    location.protocol === 'https:' ||
+    location.hostname === 'localhost' ||
+    location.hostname === '127.0.0.1';
+  if (!isSecure) issues.push('Page is not a secure context — mic requires https:// or localhost.');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    issues.push('getUserMedia not available — mic may be blocked.');
+  }
+  return issues;
+}
+
+async function requestMicPermission(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    return { ok:false, reason:'getUserMedia not available' };
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach(t => t.stop());
+    return { ok:true };
+  } catch (err){
+    let reason = err && err.name ? err.name : 'unknown';
+    if (reason === 'NotAllowedError' || reason === 'PermissionDeniedError'){
+      reason = 'Microphone permission denied — allow mic access in the address bar and retry.';
+    } else if (reason === 'NotFoundError' || reason === 'DevicesNotFoundError'){
+      reason = 'No microphone device found.';
+    } else if (reason === 'NotReadableError'){
+      reason = 'Microphone is in use by another app.';
+    }
+    return { ok:false, reason };
+  }
+}
 
 function initLiveSphere(){
   const container = document.getElementById('live-sphere-canvas-wrapper');
@@ -2300,7 +2310,6 @@ function initLiveSphere(){
   liveSphereGroup = new THREE.Group();
   liveSphereScene.add(liveSphereGroup);
 
-  // Core meaning sphere
   const coreGeo = new THREE.SphereGeometry(0.95, 48, 48);
   const coreMat = new THREE.MeshPhongMaterial({
     color: 0x6c8cff, emissive: 0x6c8cff, emissiveIntensity: 0.6,
@@ -2347,14 +2356,12 @@ function addSentenceOrb(score, text){
   });
   const orb = new THREE.Mesh(orbGeo, orbMat);
 
-  // random orbit plane
   const tiltX = (Math.random() - 0.5) * 1.0;
   const tiltZ = (Math.random() - 0.5) * 1.0;
   const phase = Math.random() * Math.PI * 2;
 
   liveSphereGroup.add(orb);
 
-  // halo
   const haloGeo = new THREE.SphereGeometry(size * 1.9, 12, 12);
   const haloMat = new THREE.MeshBasicMaterial({
     color: color, transparent: true, opacity: 0.2,
@@ -2362,7 +2369,6 @@ function addSentenceOrb(score, text){
   });
   orb.add(new THREE.Mesh(haloGeo, haloMat));
 
-  // beam to center
   const beamGeo = new THREE.CylinderGeometry(0.02, 0.02, 1, 6, 1, true);
   beamGeo.translate(0, 0.5, 0);
   const beamMat = new THREE.MeshBasicMaterial({
@@ -2398,7 +2404,6 @@ function animateLiveSphere(){
     const pos = new THREE.Vector3(x2, y2, z1);
     o.mesh.position.copy(pos);
 
-    // orient beam
     if (o.beam){
       _tmpDir.subVectors(pos, new THREE.Vector3(0,0,0));
       const len = _tmpDir.length();
@@ -2460,7 +2465,6 @@ function updateSpeechStats(){
 function appendSentenceToTranscript(text, result){
   const transcript = document.getElementById('speech-transcript');
   if (!transcript) return;
-  // Clear placeholder on first sentence
   if (transcript.querySelector('div[style*="text-align:center"]')){
     transcript.innerHTML = '';
   }
@@ -2514,31 +2518,62 @@ function updateSpeechStatus(msg, type='idle'){
   el.innerHTML = `<span class="status-dot"></span><span>${msg}</span>`;
 }
 
-function startSpeech(){
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition){
-    updateSpeechStatus('❌ SpeechRecognition not supported in this browser. Use Chrome or Edge.', 'error');
+function setMicUi(state, label){
+  const ind = document.getElementById('mic-indicator');
+  const st = document.getElementById('mic-state-text');
+  const startBtn = document.getElementById('start-speech-btn');
+  const stopBtn = document.getElementById('stop-speech-btn');
+
+  if (ind){
+    ind.classList.remove('recording','listening');
+    if (state === 'recording') ind.classList.add('recording');
+    if (state === 'starting') ind.classList.add('listening');
+  }
+  if (st) st.textContent = label;
+  if (startBtn) startBtn.style.display = (state === 'recording') ? 'none' : 'inline-flex';
+  if (stopBtn) stopBtn.style.display = (state === 'recording') ? 'inline-flex' : 'none';
+}
+
+async function startSpeech(){
+  const ctor = getSpeechRecognitionCtor();
+  if (!ctor){
+    updateSpeechStatus('❌ SpeechRecognition is not available in this browser. Use Chrome or Edge.', 'error');
+    setMicUi('idle', 'Unsupported');
+    return;
+  }
+  const envIssues = speechEnvironmentCheck();
+  if (envIssues.length){
+    updateSpeechStatus('❌ ' + envIssues.join(' '), 'error');
+    setMicUi('idle', 'Blocked');
     return;
   }
 
-  if (speechListening) return;
+  if (speechListening || speechStarting) return;
+  speechStarting = true;
+  setMicUi('starting', 'Requesting mic…');
+  updateSpeechStatus('🎤 Requesting microphone permission…', 'info');
 
-  speechRecognition = new SpeechRecognition();
+  const perm = await requestMicPermission();
+  if (!perm.ok){
+    speechStarting = false;
+    setMicUi('idle', 'Permission denied');
+    updateSpeechStatus('❌ ' + perm.reason, 'error');
+    return;
+  }
+
+  speechRecognition = new ctor();
   speechRecognition.continuous = true;
   speechRecognition.interimResults = true;
   speechRecognition.lang = 'en-US';
+  speechRecognition.maxAlternatives = 1;
 
   let finalBuffer = '';
 
   speechRecognition.onstart = () => {
     speechListening = true;
+    speechStarting = false;
+    setMicUi('recording', 'Listening…');
     updateSpeechStatus('🎙️ Listening… speak now.', 'success');
-    const ind = document.getElementById('mic-indicator');
-    if (ind) ind.classList.add('recording');
-    const st = document.getElementById('mic-state-text');
-    if (st) st.textContent = 'Listening…';
-    document.getElementById('start-speech-btn').style.display = 'none';
-    document.getElementById('stop-speech-btn').style.display = 'inline-flex';
   };
 
   speechRecognition.onresult = (event) => {
@@ -2547,7 +2582,6 @@ function startSpeech(){
       const transcript = event.results[i][0].transcript;
       if (event.results[i].isFinal){
         finalBuffer += transcript + ' ';
-        // Split into sentences at punctuation
         const parts = finalBuffer.split(/(?<=[.!?])\s+/);
         for (let k = 0; k < parts.length - 1; k++){
           handleFinalSentence(parts[k]);
@@ -2557,18 +2591,17 @@ function startSpeech(){
         interim += transcript;
       }
     }
-    // Update transcript preview with interim
-    const transcript = document.getElementById('speech-transcript');
-    if (transcript){
-      let interimEl = transcript.querySelector('.interim');
+    const transcriptEl = document.getElementById('speech-transcript');
+    if (transcriptEl){
+      let interimEl = transcriptEl.querySelector('.interim');
       if (interim){
         if (!interimEl){
           interimEl = document.createElement('div');
           interimEl.className = 'interim';
-          transcript.appendChild(interimEl);
+          transcriptEl.appendChild(interimEl);
         }
         interimEl.textContent = interim + ' …';
-        transcript.scrollTop = transcript.scrollHeight;
+        transcriptEl.scrollTop = transcriptEl.scrollHeight;
       } else if (interimEl){
         interimEl.remove();
       }
@@ -2576,37 +2609,99 @@ function startSpeech(){
   };
 
   speechRecognition.onerror = (event) => {
-    if (event.error === 'no-speech') return;
-    updateSpeechStatus(`❌ Speech error: ${event.error}`, 'error');
+    speechLastError = event.error || 'unknown';
+    if (event.error === 'no-speech' || event.error === 'aborted'){
+      return;
+    }
+    speechStarting = false;
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed'){
+      speechListening = false;
+      setMicUi('idle', 'Permission denied');
+      updateSpeechStatus('❌ Microphone permission denied. Allow mic access in the address bar, then click Start Listening again.', 'error');
+    } else if (event.error === 'audio-capture'){
+      speechListening = false;
+      setMicUi('idle', 'No mic');
+      updateSpeechStatus('❌ No microphone detected. Plug in a mic and retry.', 'error');
+    } else if (event.error === 'network'){
+      updateSpeechStatus('⚠️ Network error — Chrome needs internet for speech recognition. Retrying…', 'error');
+    } else {
+      updateSpeechStatus(`❌ Speech error: ${event.error}`, 'error');
+    }
   };
 
   speechRecognition.onend = () => {
     speechListening = false;
-    const ind = document.getElementById('mic-indicator');
-    if (ind) ind.classList.remove('recording');
-    const st = document.getElementById('mic-state-text');
-    if (st) st.textContent = 'Not listening';
-    document.getElementById('start-speech-btn').style.display = 'inline-flex';
-    document.getElementById('stop-speech-btn').style.display = 'none';
+    speechStarting = false;
 
-    // Process any remaining final buffer
     if (finalBuffer.trim()){
       finalBuffer.split(/(?<=[.!?])\s+/).forEach(part => handleFinalSentence(part));
       finalBuffer = '';
     }
+
+    const shouldRestart = speechLastError !== 'not-allowed'
+      && speechLastError !== 'service-not-allowed'
+      && speechLastError !== 'audio-capture';
+
+    if (shouldRestart){
+      const stopBtn = document.getElementById('stop-speech-btn');
+      const stillActive = stopBtn && stopBtn.style.display !== 'none';
+      if (stillActive){
+        clearTimeout(speechRestartTimer);
+        speechRestartTimer = setTimeout(() => {
+          if (!speechListening && !speechStarting){
+            speechLastError = null;
+            startSpeech();
+          }
+        }, 250);
+        return;
+      }
+    }
+
+    setMicUi('idle', 'Not listening');
+    if (speechLastError === 'not-allowed' || speechLastError === 'service-not-allowed'){
+      updateSpeechStatus('❌ Microphone permission denied.', 'error');
+    } else if (speechLastError === 'audio-capture'){
+      updateSpeechStatus('❌ No microphone detected.', 'error');
+    } else {
+      updateSpeechStatus('📡 Listening stopped.', 'idle');
+    }
+    speechLastError = null;
   };
 
   try {
     speechRecognition.start();
-  } catch(err){
-    updateSpeechStatus(`❌ Could not start: ${err.message}`, 'error');
+    setTimeout(() => {
+      if (!speechListening && speechStarting){
+        speechStarting = false;
+        setMicUi('idle', 'Timeout');
+        updateSpeechStatus('❌ Speech recognition did not start. Check mic permission and that the page is served over https:// or localhost.', 'error');
+      }
+    }, 5000);
+  } catch (err){
+    speechStarting = false;
+    speechListening = false;
+    setMicUi('idle', 'Failed');
+    const msg = err && err.message ? err.message : String(err);
+    if (/InvalidStateError/i.test(msg)){
+      updateSpeechStatus('⏳ Restarting speech engine…', 'info');
+      clearTimeout(speechRestartTimer);
+      speechRestartTimer = setTimeout(() => startSpeech(), 400);
+    } else {
+      updateSpeechStatus('❌ Could not start: ' + msg, 'error');
+    }
   }
 }
 
 function stopSpeech(){
+  clearTimeout(speechRestartTimer);
+  speechLastError = 'aborted';
   if (speechRecognition){
     try { speechRecognition.stop(); } catch(e){}
   }
+  speechListening = false;
+  speechStarting = false;
+  setMicUi('idle', 'Not listening');
+  updateSpeechStatus('⏹️ Stopped listening.', 'idle');
 }
 
 function resetSpeechSession(){
@@ -2615,13 +2710,13 @@ function resetSpeechSession(){
   speechTotalWords = 0;
   speechInterimBuffer = '';
   speechFinalBuffer = '';
+  speechLastError = null;
   const transcript = document.getElementById('speech-transcript');
   if (transcript){
     transcript.innerHTML = `<div style="color:var(--text-muted);text-align:center;padding:20px;">
       Press <strong>🎤 Start Listening</strong> and speak. Sentences will appear here, defossilized in real time.
     </div>`;
   }
-  // Clear live sphere orbs
   liveSentOrbs.forEach(o => {
     if (o.mesh) liveSphereGroup.remove(o.mesh);
     if (o.beam) liveSphereGroup.remove(o.beam);
@@ -2674,7 +2769,6 @@ function switchMode(mode){
     if (!liveSphereInitialized) initLiveSphere();
     updateSpeechStats();
   } else {
-    // stop speech when leaving
     if (speechListening) stopSpeech();
   }
   if (mode !== 'text') clearEvolutionPath();
@@ -2683,6 +2777,16 @@ function switchMode(mode){
 document.addEventListener('DOMContentLoaded', ()=>{
   loadCache();
   updateSpeechStats();
+
+  // Surface speech capability immediately on load
+  (function checkSpeechOnLoad(){
+    const envIssues = speechEnvironmentCheck();
+    if (envIssues.length){
+      updateSpeechStatus('⚠️ ' + envIssues.join(' ') + ' Live Speech may not work until this is fixed.', 'error');
+    } else {
+      updateSpeechStatus('📡 Speech API ready. Press 🎤 Start Listening.', 'idle');
+    }
+  })();
 
   document.querySelectorAll('.nav-item').forEach(btn=>{
     btn.addEventListener('click', ()=>switchMode(btn.dataset.mode));
@@ -2738,7 +2842,6 @@ document.addEventListener('DOMContentLoaded', ()=>{
     });
   }
 
-  // Speech buttons
   const startSpeechBtn = document.getElementById('start-speech-btn');
   const stopSpeechBtn = document.getElementById('stop-speech-btn');
   const resetSpeechBtn = document.getElementById('reset-speech-btn');
